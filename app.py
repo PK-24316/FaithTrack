@@ -1,4 +1,5 @@
 import csv
+import hashlib
 import io
 import json
 import os
@@ -455,7 +456,7 @@ def apply_user_snapshot(user, snapshot):
             except ValueError:
                 continue
             db.session.add(Record(
-                user_id=user.id, sync_id=str(item.get('sync_id') or uuid.uuid4().hex)[:36],
+                user_id=user.id, sync_id=str(item.get('sync_id') or _deterministic_sync_id(item))[:36],
                 category=item['category'], kind=str(item.get('kind') or item['category'])[:60],
                 date=rec_date, title=str(item.get('title') or '')[:180], person=str(item.get('person') or '')[:180],
                 author='KJV' if item['category'] == 'Verses' else str(item.get('author') or '')[:180],
@@ -482,6 +483,23 @@ def apply_user_snapshot(user, snapshot):
     db.session.commit()
     return True
 
+def _deterministic_sync_id(item):
+    raw = '|'.join([
+        str(item.get('category') or ''),
+        str(item.get('kind') or ''),
+        str(item.get('date') or '')[:10],
+        str(item.get('title') or ''),
+        str(item.get('person') or ''),
+        str(item.get('description') or ''),
+        str(item.get('amount') if item.get('amount') is not None else ''),
+        str(item.get('hours') if item.get('hours') is not None else ''),
+        str(item.get('chapters') if item.get('chapters') is not None else ''),
+    ])
+    return hashlib.sha1(raw.encode('utf-8')).hexdigest()[:32]
+
+_LOCAL_CLOUD_REV = {}
+_LOCAL_PULL_AT = {}
+
 def sync_push(user):
     if not firebase_enabled() or not user or not getattr(user, 'firebase_uid', None) or getattr(user, 'demo', False):
         return False
@@ -491,6 +509,10 @@ def sync_push(user):
     try:
         snap = build_user_snapshot(user)
         firestore_push_snapshot(user.firebase_uid, id_token, snap)
+        rev = snap.get('updated_at', '')
+        _LOCAL_CLOUD_REV[user.firebase_uid] = rev
+        _LOCAL_PULL_AT[user.firebase_uid] = time.time()
+        session['cloud_rev'] = rev
         session['last_synced_at'] = datetime.utcnow().strftime('%H:%M UTC')
         return True
     except FirebaseError:
@@ -506,11 +528,32 @@ def sync_pull(user):
         snap = firestore_pull_snapshot(user.firebase_uid, id_token)
         if snap:
             apply_user_snapshot(user, snap)
+            rev = snap.get('updated_at', '')
+            _LOCAL_CLOUD_REV[user.firebase_uid] = rev
+            _LOCAL_PULL_AT[user.firebase_uid] = time.time()
+            session['cloud_rev'] = rev
             session['last_synced_at'] = datetime.utcnow().strftime('%H:%M UTC')
             return True
         return False
     except FirebaseError:
         return False
+
+@app.before_request
+def ensure_fresh_cloud_state():
+    if not IS_VERCEL or not firebase_enabled():
+        return
+    if request.endpoint in ('static', 'pwa_manifest', 'pwa_service_worker', 'user_avatar'):
+        return
+    if not current_user or not getattr(current_user, 'is_authenticated', False):
+        return
+    fb_uid = getattr(current_user, 'firebase_uid', None)
+    if not fb_uid or getattr(current_user, 'demo', False):
+        return
+    sess_rev = session.get('cloud_rev')
+    local_rev = _LOCAL_CLOUD_REV.get(fb_uid)
+    stale_age = (time.time() - _LOCAL_PULL_AT.get(fb_uid, 0)) > 10
+    if (sess_rev and sess_rev != local_rev) or stale_age:
+        sync_pull(current_user)
 
 class Record(db.Model):
     id=db.Column(db.Integer, primary_key=True); user_id=db.Column(db.Integer,db.ForeignKey('user.id'),nullable=False)
@@ -1306,7 +1349,7 @@ def delete_account():
 @app.route('/logout')
 @login_required
 def logout():
-    for k in ('fb_id_token', 'fb_refresh_token', 'fb_expires_at', 'fb_uid', 'fb_email', 'fb_name', 'auth_email', 'auth_name', 'last_synced_at', 'pending_verify_uid', 'pending_verify_email'):
+    for k in ('fb_id_token', 'fb_refresh_token', 'fb_expires_at', 'fb_uid', 'fb_email', 'fb_name', 'auth_email', 'auth_name', 'cloud_rev', 'last_synced_at', 'pending_verify_uid', 'pending_verify_email'):
         session.pop(k, None)
     logout_user()
     return redirect(url_for('login'))
