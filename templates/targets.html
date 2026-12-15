@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-head">
+  <p class="eyebrow">REFLECTION / GOALS</p>
+  <h1>Monthly targets</h1>
+  <p class="muted">Set intentions and see your progress throughout the month.</p>
+</div>
+<section class="panel target-period-panel">
+  <form method="get" class="target-period-form">
+    <label>Month
+      <select name="month">
+        {% for n in range(1, 13) %}<option value="{{n}}" {% if n == selected_month %}selected{% endif %}>{{['January','February','March','April','May','June','July','August','September','October','November','December'][n-1]}}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Year <input type="number" name="year" min="2000" max="{{today.year + 5}}" value="{{selected_year}}"></label>
+    <button class="btn primary" type="submit">View month</button>
+  </form>
+</section>
+<div class="two-col targets-layout">
+  <section class="panel">
+    <h2>Set a target</h2>
+    <p class="muted small">Targets are saved separately for each month.</p>
+    <form method="post" class="record-form">
+      <label>Area
+        <select name="category" id="targetCategory" onchange="setMetric()">{% for c in categories %}<option>{{c}}</option>{% endfor %}</select>
+      </label>
+      <label>Target metric
+        <select name="metric" id="targetMetric">
+          <option value="amount">Amount ({{user_settings.currency}})</option><option value="hours">Hours</option><option value="chapters">Chapters</option><option value="count">Number of entries</option>
+        </select>
+      </label>
+      <label>Monthly target <input name="value" type="number" min="0.01" step="0.01" required placeholder="e.g. 20"></label>
+      <input type="hidden" name="month" value="{{selected_month}}">
+      <input type="hidden" name="year" value="{{selected_year}}">
+      <button class="btn primary full" type="submit">Save target</button>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>Your progress</h2>
+    <p class="muted small">{{['January','February','March','April','May','June','July','August','September','October','November','December'][selected_month-1]}} {{selected_year}} · based on your saved records</p>
+    {% for t in targets %}
+      {% set done=actual[t.category] %}
+      {% set pct=(done/t.value*100)|round|int if t.value else 0 %}
+      <div class="progress-item">
+        <div class="progress-label"><b>{{t.category}}</b><span>{% if t.category == 'Finance' and user_settings.privacy_mode %}•••• / ••••{% else %}{{'{:g}'.format(done)}} / {{'{:g}'.format(t.value)}}{% endif %} · {{[pct,100]|min}}%</span></div>
+        <div class="progress-track"><div style="width:{{[pct,100]|min}}%"></div></div>
+      </div>
+    {% else %}
+      <div class="empty"><span>◎</span><b>No targets set for this month</b><p>Set a target to start tracking your progress.</p></div>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f8"><title>FaithTrack · Verify email</title>
+  <script>(function(){try{if(localStorage.getItem('faithtrack-theme')==='dark'){document.documentElement.classList.add('dark');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#1e1e1e');}}catch(e){}})();</script>
+  <link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
+</head>
+<body class="auth-body">
+  <div class="auth-card">
+    <a class="brand" href="{{url_for('login')}}"><span class="brandmark">✦</span> FaithTrack</a>
+    <p class="eyebrow">EMAIL VERIFICATION</p>
+    <h1>Verify your email.</h1>
+    <p class="muted">We sent a verification link to <b>{{ email }}</b>. Click the link in your inbox, then continue below.</p>
+    {% with messages=get_flashed_messages(with_categories=true) %}
+      {% for c,m in messages %}<div class="flash {{c}}">{{m}}</div>{% endfor %}
+    {% endwith %}
+    <form method="post">
+      <input type="hidden" name="action" value="check">
+      <button class="btn primary full" type="submit">I've verified my email — continue</button>
+    </form>
+    <form method="post" style="margin-top: -8px;">
+      <input type="hidden" name="action" value="resend">
+      <button class="btn secondary full" type="submit">Resend verification email</button>
+    </form>
+    <p class="auth-switch"><a href="{{url_for('login')}}">← Back to sign in</a></p>
+  </div>
+  <script src="{{url_for('static',filename='app.js')}}"></script>
+  <script type="module" src="{{url_for('static',filename='firebase-init.js')}}"></script>
+</body>
+</html>

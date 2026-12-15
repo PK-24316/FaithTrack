@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<a class="back-link" href="{{ url_for('home') }}">← Back to overview</a>
+<div class="page-head"><div><p class="eyebrow">ACCOUNT SETTINGS</p><h1>My profile</h1><p class="muted">Manage your personal details and sign-in credentials.</p></div></div>
+<div class="panel profile-panel">
+  <form method="post" class="record-form">
+    <label>Full name<input name="name" value="{{ current_user.name }}" required maxlength="100"></label>
+    <label>Email address<input type="email" name="email" value="{{ current_user.email }}" required maxlength="180"></label>
+    <div class="profile-divider"></div>
+    <h2>Change password</h2>
+    <p class="muted small">Leave the password fields blank if you do not want to change your password.</p>
+    <label>Current password<input type="password" name="current_password" autocomplete="current-password"></label>
+    <label>New password<input type="password" name="new_password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></label>
+    <button class="btn primary" type="submit">Save profile</button>
+  </form>
+</div>
+{% endblock %}

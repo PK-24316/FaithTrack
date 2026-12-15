@@ -1,0 +1,455 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{{url_for('home')}}">← Overview</a>
+    <p class="eyebrow">YOUR JOURNEY / {{ 'MEMORISED VERSES' if category == 'Verses' else category|upper }}</p>
+    <h1>{{ 'Memorised verses' if category == 'Verses' else category }}</h1>
+    <p class="muted">{% if category == 'Verses' %}Keep a treasury of scriptures you have hidden in your heart.{% elif category == 'Gratitude' %}Record answered prayers, blessings, and moments of thankfulness.{% else %}Keep a thoughtful record of your {{category|lower}} journey.{% endif %}</p>
+  </div>
+  {% if category_streak > 0 %}
+    <div class="streak-pill" title="Current consecutive-day streak">✦ {{ category_streak }}-day streak</div>
+  {% endif %}
+</div>
+
+{% if section_verse %}
+<blockquote class="section-verse">
+  <span class="section-verse-mark" aria-hidden="true">“</span>
+  <div>
+    <p>{{ section_verse.html }}</p>
+    <cite>{{ section_verse.ref }}</cite>
+  </div>
+</blockquote>
+{% endif %}
+
+{% set month_names = ['January','February','March','April','May','June','July','August','September','October','November','December'] %}
+<section class="panel target-period-panel">
+  <form method="get" class="target-period-form">
+    <label>Month
+      <select name="month">
+        {% for n in range(1, 13) %}
+          <option value="{{n}}" {% if n == month %}selected{% endif %}>{{month_names[n-1]}}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Year
+      <input type="number" name="year" min="2000" max="{{today.year + 5}}" value="{{year}}">
+    </label>
+    <input type="hidden" name="period" value="month">
+    <button class="btn primary" type="submit">View month</button>
+  </form>
+</section>
+
+{% if category == 'Verses' %}
+  {% set v_pct = [((today_verses_count / daily_verse_goal) * 100)|round|int, 100]|min %}
+  {% set v_rem = [daily_verse_goal - today_verses_count, 0]|max %}
+  <section class="panel daily-goal-panel {{ 'goal-met' if today_verses_count >= daily_verse_goal }}">
+    <div class="daily-goal-head">
+      <div>
+        <b>Today's minimum goal: {{ daily_verse_goal }} verses / day</b>
+        <p class="muted small">{% if v_rem == 0 %}✓ Daily minimum met — you have memorised {{ today_verses_count }} verses today.{% elif v_rem == 1 %}1 more verse needed today to meet your daily minimum.{% else %}{{ v_rem }} more verses needed today to meet your daily minimum.{% endif %}</p>
+      </div>
+      <div class="daily-goal-actions">
+        <span class="daily-goal-badge">{{ today_verses_count }} / {{ daily_verse_goal }} today</span>
+        {% if verse_deck %}
+          <button type="button" class="btn secondary btn-sm" onclick="openVerseDeck()">Review flashcards ({{ verse_deck|length }})</button>
+        {% endif %}
+      </div>
+    </div>
+    <div class="progress-track"><div style="width: {{ v_pct }}%"></div></div>
+  </section>
+{% endif %}
+
+<div class="two-col">
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Add a record</h2>
+        <p class="muted small">Your entries are private to your account.</p>
+      </div>
+    </div>
+    <form method="post" action="{{url_for('add',category=category)}}" class="record-form">
+      <input type="hidden" name="period" value="{{period}}">
+      <label>Type
+        <select name="kind">{% for k in kinds %}<option>{{k}}</option>{% endfor %}</select>
+      </label>
+      <label>Date
+        <input type="date" name="date" value="" id="entryDate" required>
+      </label>
+      {% if category=='Finance' %}
+        <label>Amount ({{user_settings.currency}})
+          <input type="number" name="amount" step="0.01" min="0" placeholder="0.00" required>
+        </label>
+      {% endif %}
+      {% if category=='Prayer' %}
+        <label>Hours
+          <input type="number" name="hours" step="0.25" min="0" placeholder="e.g. 1.5" required>
+        </label>
+        <label>Description
+          <input name="description" placeholder="Quiet time, church prayers…">
+        </label>
+        <label>Notes
+          <textarea name="notes" rows="3" placeholder="Prayer points, gratitude, and reflections"></textarea>
+        </label>
+      {% endif %}
+      {% if category=='Fasting' %}
+        <div class="inline-two">
+          <label>Duration
+            <input type="number" name="duration" id="fastingDuration" step="0.25" min="0.25" placeholder="e.g. 16 or 3" required oninput="updateFastingPreview()">
+          </label>
+          <label>Unit
+            <select name="unit" id="fastingUnit" data-day-hours="{{ user_settings.fasting_day_hours or 24 }}" onchange="updateFastingPreview()">
+              <option value="hours" {{ 'selected' if user_settings.fasting_unit == 'hours' }}>Hours</option>
+              <option value="days" {{ 'selected' if user_settings.fasting_unit == 'days' }}>Days</option>
+            </select>
+          </label>
+        </div>
+        <p class="muted small fasting-preview" id="fastingPreview">1 day = {{ '{:g}'.format(user_settings.fasting_day_hours or 24) }} hours</p>
+        <label>Focus / details
+          <input name="description" placeholder="Spiritual focus, church fast, breakthrough…">
+        </label>
+        <label>Notes
+          <textarea name="notes" rows="3" placeholder="Reflections, scriptures, and prayers during this fast"></textarea>
+        </label>
+      {% endif %}
+      {% if category=='Bible' %}
+        <label>Chapters read
+          <input type="number" name="chapters" min="1" step="1" required>
+        </label>
+        <label>Reading details
+          <input name="description" placeholder="e.g. Romans 1–4">
+        </label>
+        <label>Notes
+          <textarea name="notes" rows="3" placeholder="Scripture insights, lessons, and reflections"></textarea>
+        </label>
+      {% endif %}
+      {% if category=='Verses' %}
+        <label>Scripture reference
+          <input name="title" required placeholder="e.g. Psalm 119:11">
+        </label>
+        <label>Translation
+          <input name="author" value="KJV" readonly class="readonly-input">
+        </label>
+        <label>Verse text
+          <textarea name="notes" rows="4" required placeholder="Write the verse you memorised…"></textarea>
+        </label>
+      {% endif %}
+      {% if category=='Ministry' %}
+        <label>Name / fellowship
+          <input name="person" placeholder="Person's name or fellowship name">
+        </label>
+        <label>Building / details
+          <input name="building" placeholder="Building or home cell location">
+        </label>
+      {% endif %}
+      {% if category=='Messages' %}
+        <label>Message title
+          <input name="title" required placeholder="Message title">
+        </label>
+        <label>Preacher
+          <input name="author" placeholder="Preacher's name">
+        </label>
+        <label>Notes
+          <textarea name="notes" rows="3" placeholder="Key lessons and reflections"></textarea>
+        </label>
+      {% endif %}
+      {% if category=='Books' %}
+        <label>Book title
+          <input name="title" required placeholder="Book title">
+        </label>
+        <label>Author
+          <input name="author" placeholder="Author's name">
+        </label>
+        <label>Chapter(s) read
+          <input name="chapters" type="number" min="1" step="1">
+        </label>
+        <label>Notes
+          <textarea name="notes" rows="3" placeholder="Your reflections"></textarea>
+        </label>
+      {% endif %}
+      {% if category=='Gratitude' %}
+        <label>What are you grateful for?
+          <input name="title" required placeholder="e.g. Answered prayer, peace today, family health">
+        </label>
+        <label>Notes / testimony
+          <textarea name="notes" rows="4" placeholder="Write the story, blessing, or reflection…"></textarea>
+        </label>
+      {% endif %}
+      {% if category=='Finance' and kinds|length %}
+        <label>Name (for honour)
+          <input name="person" placeholder="Optional recipient name">
+        </label>
+      {% endif %}
+      <button class="btn primary full">＋ Save record</button>
+    </form>
+  </section>
+
+  <section class="panel records-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Your records</h2>
+        <p class="muted small">{% if period == 'month' %}{{month_names[month-1]}} {{year}}{% else %}{{year}}{% endif %} · {{rows|length}} {{'entry' if rows|length == 1 else 'entries'}}{% if category == 'Finance' %} · {% if user_settings.privacy_mode %}{{user_settings.currency}}•••• (≈ $•••• USD){% else %}{{user_settings.currency}}{{'{:,.2f}'.format(finance_total)}} (≈ ${{'{:,.2f}'.format(finance_total_usd)}} USD){% endif %}{% elif category == 'Fasting' %}{% set ft_days = fasting_total_hours / (user_settings.fasting_day_hours or 24) %} · {% if user_settings.fasting_unit == 'days' %}{{'{:.2f}'.format(ft_days).rstrip('0').rstrip('.')}} days ({{'{:g}'.format(fasting_total_hours)}} hrs){% else %}{{'{:g}'.format(fasting_total_hours)}} hrs ({{'{:.2f}'.format(ft_days).rstrip('0').rstrip('.')}} days){% endif %}{% endif %}</p>
+      </div>
+      <div class="records-switches">
+        {% if category == 'Fasting' %}
+          <form method="post" action="{{ url_for('toggle_fasting_unit') }}" class="period-switch compact chart-type-switch">
+            <input type="hidden" name="period" value="{{ period }}">
+            <input type="hidden" name="month" value="{{ month }}">
+            <input type="hidden" name="year" value="{{ year }}">
+            <button type="submit" name="fasting_unit" value="hours" class="{{ 'active' if user_settings.fasting_unit != 'days' }}">Hours</button>
+            <button type="submit" name="fasting_unit" value="days" class="{{ 'active' if user_settings.fasting_unit == 'days' }}">Days</button>
+          </form>
+        {% endif %}
+        <div class="period-switch compact">
+          <a class="{{'active' if period=='month'}}" href="?period=month&amp;month={{month}}&amp;year={{year}}">Month</a>
+          <a class="{{'active' if period=='year'}}" href="?period=year&amp;month={{month}}&amp;year={{year}}">Year</a>
+        </div>
+      </div>
+    </div>
+
+    {% if rows %}
+      <div class="records-filter-bar">
+        <input type="search" id="recordSearch" placeholder="Search records &amp; notes…" oninput="filterRecords()" aria-label="Search records">
+        <select id="recordKindFilter" onchange="filterRecords()" aria-label="Filter by type">
+          <option value="">All types</option>
+          {% for k in kinds %}<option value="{{ k }}">{{ k }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="record-list" id="recordList">
+        {% for r in rows %}
+          <article class="record" data-kind="{{ r.kind }}" data-search="{{ ((r.title or '') ~ ' ' ~ (r.person or '') ~ ' ' ~ (r.author or '') ~ ' ' ~ (r.building or '') ~ ' ' ~ (r.description or '') ~ ' ' ~ (r.notes or '') ~ ' ' ~ (r.kind or '') ~ ' ' ~ (r.date|fmt_date))|lower }}">
+            <div class="record-date">{{r.date.strftime('%d')}}<small>{{r.date.strftime('%b')}}</small></div>
+            <div class="record-info">
+              <b>{{r.title or r.person or r.kind}}</b>
+              <span>{{r.date|fmt_date}} · {{r.kind}}{% if r.author %} · {{r.author}}{% endif %}{% if r.building %} · {{r.building}}{% endif %}{% if r.description %} · {{r.description}}{% endif %}</span>
+              {% if r.notes %}
+                <p class="note-preview">{{r.notes}}</p>
+                <button
+                  type="button"
+                  class="read-notes-btn"
+                  data-note-title="{{ r.title or r.person or r.description or r.kind }}"
+                  data-note-meta="{{ 'Memorised verses' if category == 'Verses' else category }} · {{ r.date|fmt_date }}{% if r.author %} · {{ r.author }}{% endif %}{% if r.description and (r.title or r.person) %} · {{ r.description }}{% endif %}"
+                  data-note-body="{{ r.notes }}"
+                  data-note-practice="{{ 'true' if category == 'Verses' else 'false' }}"
+                  onclick="openNotesModal(this)"
+                >{{ 'Read / practice verse' if category == 'Verses' else 'Read notes' }}</button>
+              {% endif %}
+            </div>
+            <div class="record-value">
+              {% if r.amount is not none %}
+                <div>{% if user_settings.privacy_mode %}{{user_settings.currency}}••••{% else %}{{user_settings.currency}}{{'{:,.2f}'.format(r.amount)}}{% endif %}</div>
+                <div class="record-usd">{% if user_settings.privacy_mode %}≈ $••••{% else %}≈ ${{'{:,.2f}'.format(r.amount * usd_rate)}}{% endif %}</div>
+              {% elif category == 'Fasting' and r.hours is not none %}
+                {% set r_days = r.hours / (user_settings.fasting_day_hours or 24) %}
+                {% if user_settings.fasting_unit == 'days' %}
+                  <div>{{'{:.2f}'.format(r_days).rstrip('0').rstrip('.')}} d</div>
+                  <div class="record-usd">= {{'{:g}'.format(r.hours)}} hrs</div>
+                {% else %}
+                  <div>{{'{:g}'.format(r.hours)}} hrs</div>
+                  <div class="record-usd">= {{'{:.2f}'.format(r_days).rstrip('0').rstrip('.')}} d</div>
+                {% endif %}
+              {% elif r.hours is not none %}{{r.hours}}h{% elif r.chapters is not none %}{{r.chapters}} ch.{% endif %}
+              <div class="record-actions">
+                <button
+                  type="button"
+                  class="edit-btn"
+                  title="Edit"
+                  aria-label="Edit record"
+                  data-edit-url="{{ url_for('edit_record', rid=r.id) }}"
+                  data-kind="{{ r.kind }}"
+                  data-date="{{ r.date.isoformat() }}"
+                  data-title="{{ r.title or '' }}"
+                  data-person="{{ r.person or '' }}"
+                  data-author="{{ r.author or '' }}"
+                  data-building="{{ r.building or '' }}"
+                  data-description="{{ r.description or '' }}"
+                  data-notes="{{ r.notes or '' }}"
+                  data-amount="{{ r.amount if r.amount is not none else '' }}"
+                  data-hours="{{ r.hours if r.hours is not none else '' }}"
+                  data-chapters="{{ r.chapters if r.chapters is not none else '' }}"
+                  onclick="openEditModal(this)"
+                >✎</button>
+                <form method="post" action="{{url_for('delete',rid=r.id)}}">
+                  <input type="hidden" name="period" value="{{period}}">
+                  <input type="hidden" name="month" value="{{month}}">
+                  <input type="hidden" name="year" value="{{year}}">
+                  <button class="delete-btn" title="Delete" aria-label="Delete record">×</button>
+                </form>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+        <div class="empty" id="filterEmptyState" hidden>
+          <span>⌕</span>
+          <b>No matching records</b>
+          <p>Try a different search term or type filter.</p>
+        </div>
+      </div>
+    {% else %}
+      <div class="empty">
+        <span>✧</span>
+        <b>No records yet</b>
+        <p>When you add an entry, it will appear here.</p>
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+<div class="notes-modal-backdrop" id="notesModal" hidden onclick="if(event.target===this)closeNotesModal()">
+  <div class="notes-modal" role="dialog" aria-modal="true" aria-labelledby="notesModalTitle">
+    <div class="notes-modal-head">
+      <div>
+        <p class="eyebrow" id="notesModalMeta"></p>
+        <h2 id="notesModalTitle"></h2>
+      </div>
+      <button type="button" class="notes-modal-close" aria-label="Close notes" onclick="closeNotesModal()">×</button>
+    </div>
+    <div class="notes-modal-body" id="notesModalBody"></div>
+    <div class="notes-modal-foot" id="notesModalFoot" hidden>
+      <button type="button" class="btn secondary" id="notesPracticeBtn" onclick="toggleVersePractice()">Hide text to practice</button>
+    </div>
+  </div>
+</div>
+
+<div class="notes-modal-backdrop" id="editRecordModal" hidden onclick="if(event.target===this)closeEditModal()">
+  <div class="notes-modal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="notes-modal-head">
+      <div>
+        <p class="eyebrow">UPDATE ENTRY</p>
+        <h2 id="editModalTitle">Edit {{ 'memorised verse' if category == 'Verses' else category|lower }} record</h2>
+      </div>
+      <button type="button" class="notes-modal-close" aria-label="Close edit modal" onclick="closeEditModal()">×</button>
+    </div>
+    <form method="post" id="editRecordForm" class="record-form edit-modal-form">
+      <input type="hidden" name="period" value="{{ period }}">
+      <label>Type
+        <select name="kind" id="editKind">{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select>
+      </label>
+      <label>Date
+        <input type="date" name="date" id="editDate" required>
+      </label>
+      {% if category == 'Finance' %}
+        <label>Amount ({{ user_settings.currency }})
+          <input type="number" name="amount" id="editAmount" step="0.01" min="0" required>
+        </label>
+        <label>Name (for honour)
+          <input name="person" id="editPerson" placeholder="Optional recipient name">
+        </label>
+      {% elif category == 'Prayer' %}
+        <label>Hours
+          <input type="number" name="hours" id="editHours" step="0.25" min="0" required>
+        </label>
+        <label>Description
+          <input name="description" id="editDescription">
+        </label>
+        <label>Notes
+          <textarea name="notes" id="editNotes" rows="3"></textarea>
+        </label>
+      {% elif category == 'Fasting' %}
+        <div class="inline-two">
+          <label>Duration
+            <input type="number" name="duration" id="editDuration" step="0.25" min="0.25" required>
+          </label>
+          <label>Unit
+            <select name="unit" id="editUnit">
+              <option value="hours">Hours</option>
+              <option value="days">Days</option>
+            </select>
+          </label>
+        </div>
+        <label>Focus / details
+          <input name="description" id="editDescription">
+        </label>
+        <label>Notes
+          <textarea name="notes" id="editNotes" rows="3"></textarea>
+        </label>
+      {% elif category == 'Bible' %}
+        <label>Chapters read
+          <input type="number" name="chapters" id="editChapters" min="1" step="1" required>
+        </label>
+        <label>Reading details
+          <input name="description" id="editDescription">
+        </label>
+        <label>Notes
+          <textarea name="notes" id="editNotes" rows="3"></textarea>
+        </label>
+      {% elif category == 'Verses' %}
+        <label>Scripture reference
+          <input name="title" id="editTitle" required>
+        </label>
+        <label>Translation
+          <input name="author" value="KJV" readonly class="readonly-input">
+        </label>
+        <label>Verse text
+          <textarea name="notes" id="editNotes" rows="4" required></textarea>
+        </label>
+      {% elif category == 'Ministry' %}
+        <label>Name / fellowship
+          <input name="person" id="editPerson">
+        </label>
+        <label>Building / details
+          <input name="building" id="editBuilding">
+        </label>
+      {% elif category == 'Messages' %}
+        <label>Message title
+          <input name="title" id="editTitle" required>
+        </label>
+        <label>Preacher
+          <input name="author" id="editAuthor">
+        </label>
+        <label>Notes
+          <textarea name="notes" id="editNotes" rows="3"></textarea>
+        </label>
+      {% elif category == 'Books' %}
+        <label>Book title
+          <input name="title" id="editTitle" required>
+        </label>
+        <label>Author
+          <input name="author" id="editAuthor">
+        </label>
+        <label>Chapter(s) read
+          <input type="number" name="chapters" id="editChapters" min="1" step="1">
+        </label>
+        <label>Notes
+          <textarea name="notes" id="editNotes" rows="3"></textarea>
+        </label>
+      {% elif category == 'Gratitude' %}
+        <label>What are you grateful for?
+          <input name="title" id="editTitle" required>
+        </label>
+        <label>Notes / testimony
+          <textarea name="notes" id="editNotes" rows="4"></textarea>
+        </label>
+      {% endif %}
+      <div class="edit-modal-actions">
+        <button type="button" class="btn secondary" onclick="closeEditModal()">Cancel</button>
+        <button type="submit" class="btn primary">Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if category == 'Verses' and verse_deck %}
+<div class="notes-modal-backdrop" id="verseDeckModal" hidden onclick="if(event.target===this)closeVerseDeck()">
+  <div class="notes-modal" role="dialog" aria-modal="true" aria-labelledby="deckCardRef">
+    <div class="notes-modal-head">
+      <div>
+        <p class="eyebrow" id="deckCounter"></p>
+        <h2 id="deckCardRef"></h2>
+      </div>
+      <button type="button" class="notes-modal-close" aria-label="Close flashcard deck" onclick="closeVerseDeck()">×</button>
+    </div>
+    <div class="notes-modal-body verse-blurred" id="deckCardBody"></div>
+    <div class="notes-modal-foot deck-foot">
+      <div class="deck-nav">
+        <button type="button" class="btn secondary" onclick="stepVerseDeck(-1)">← Prev</button>
+        <button type="button" class="btn secondary" onclick="shuffleVerseDeck()">Shuffle</button>
+        <button type="button" class="btn secondary" onclick="stepVerseDeck(1)">Next →</button>
+      </div>
+      <button type="button" class="btn primary" id="deckRevealBtn" onclick="toggleDeckReveal()">Reveal verse</button>
+    </div>
+  </div>
+</div>
+<script id="verseDeckData" type="application/json">{{ verse_deck|tojson }}</script>
+{% endif %}
+{% endblock %}

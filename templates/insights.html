@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">REFLECTION / TRENDS</p>
+    <h1>Yearly graphs</h1>
+    <p class="muted">A separate view of your activity over the year.</p>
+  </div>
+  <div class="period-switch chart-type-switch" role="group" aria-label="Graph type">
+    <button type="button" class="active" data-chart-type="bar" onclick="setChartType('bar')">Bar</button>
+    <button type="button" data-chart-type="line" onclick="setChartType('line')">Line</button>
+  </div>
+</div>
+
+<div class="year-picker">
+  <a href="?year={{year-1}}">←</a>
+  <b>{{year}}</b>
+  <a href="?year={{year+1}}">→</a>
+</div>
+
+<div class="chart-grid">
+  {% for c in categories %}
+    <section class="panel chart-panel">
+      <div class="panel-head">
+        <h2>{{ 'Memorised verses' if c == 'Verses' else c }}</h2>
+        <span class="muted small">{% if c == 'Fasting' %}Monthly totals ({{ user_settings.fasting_unit or 'hours' }}){% else %}Monthly totals{% endif %}</span>
+      </div>
+      <canvas id="chart-{{loop.index}}" height="150"></canvas>
+    </section>
+  {% endfor %}
+</div>
+
+<script>
+  const monthly = {{ monthly|tojson }};
+  const cats = {{ categories|tojson }};
+  const fastingUnit = {{ (user_settings.fasting_unit or 'hours')|tojson }};
+  const fastingDayHours = {{ (user_settings.fasting_day_hours or 24)|tojson }};
+  const ids = cats.map((_, i) => 'chart-' + (i + 1));
+  let chartInstances = [];
+
+  function getAccentColor() {
+    const css = getComputedStyle(document.documentElement);
+    return (css.getPropertyValue('--accent2') || '#a58bce').trim() || '#a58bce';
+  }
+
+  function renderCharts(type) {
+    const mode = type === 'line' ? 'line' : 'bar';
+    const accent = getAccentColor();
+    chartInstances.forEach(ch => ch.destroy());
+    chartInstances = cats.map((c, i) => {
+      const vals = monthly.map(x => {
+        const raw = x.totals[c] || 0;
+        if (c === 'Fasting' && fastingUnit === 'days') {
+          return Number((raw / fastingDayHours).toFixed(2));
+        }
+        return raw;
+      });
+      const dataset = mode === 'line'
+        ? {
+            label: c,
+            data: vals,
+            borderColor: accent,
+            backgroundColor: accent + '26',
+            borderWidth: 2.5,
+            pointBackgroundColor: accent,
+            pointRadius: 3.5,
+            pointHoverRadius: 5,
+            tension: 0.32,
+            fill: true,
+          }
+        : {
+            label: c,
+            data: vals,
+            backgroundColor: accent,
+            borderRadius: 6,
+          };
+      return new Chart(document.getElementById(ids[i]), {
+        type: mode,
+        data: { labels: monthly.map(x => x.month), datasets: [dataset] },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: 'rgba(130,120,150,.12)' } },
+            x: { grid: { display: false } },
+          },
+        },
+      });
+    });
+
+    document.querySelectorAll('.chart-type-switch button').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-chart-type') === mode);
+    });
+  }
+
+  function setChartType(type) {
+    try { localStorage.setItem('faithtrack-chart-type', type); } catch (e) {}
+    renderCharts(type);
+  }
+
+  (function () {
+    let saved = 'bar';
+    try {
+      const v = localStorage.getItem('faithtrack-chart-type');
+      if (v === 'line' || v === 'bar') saved = v;
+    } catch (e) {}
+    renderCharts(saved);
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,27 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+instance/
+.DS_Store
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Keep the example configuration
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Mac
+.DS_Store

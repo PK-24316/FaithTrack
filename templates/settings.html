@@ -1,0 +1,430 @@
+{% extends "base.html" %}
+{% block content %}
+<a class="back-link" href="{{ url_for('home') }}">← Back to overview</a>
+<div class="page-head">
+  <div>
+    <p class="eyebrow">ACCOUNT &amp; PREFERENCES</p>
+    <h1>Settings</h1>
+    <p class="muted">Manage your profile, appearance, journal preferences, and data.</p>
+  </div>
+</div>
+
+<nav class="settings-tabs" aria-label="Settings sections">
+  <a class="settings-tab {{ 'active' if active_tab == 'profile' }}" href="{{ url_for('settings', tab='profile') }}">♙ My profile</a>
+  <a class="settings-tab {{ 'active' if active_tab == 'appearance' }}" href="{{ url_for('settings', tab='appearance') }}">◐ Appearance</a>
+  <a class="settings-tab {{ 'active' if active_tab == 'preferences' }}" href="{{ url_for('settings', tab='preferences') }}">✦ Journal preferences</a>
+  <a class="settings-tab {{ 'active' if active_tab == 'data' }}" href="{{ url_for('settings', tab='data') }}">⤓ Data &amp; account</a>
+</nav>
+
+{% if active_tab == 'profile' %}
+<div class="settings-stack">
+<section class="panel settings-panel">
+  <div class="panel-head">
+    <div>
+      <h2>Profile picture</h2>
+      <p class="muted small">Upload a photo to show instead of your initial. PNG, JPG, GIF, or WebP up to 2 MB.</p>
+    </div>
+  </div>
+  <div class="avatar-editor">
+    <div class="avatar-preview" id="avatarPreview">
+      {% if user_avatar_url %}
+        <img class="avatar-img" src="{{ user_avatar_url }}" alt="{{ current_user.name }}">
+      {% else %}
+        <span>{{ current_user.name[:1]|upper }}</span>
+      {% endif %}
+    </div>
+    <div class="avatar-controls">
+      <form method="post" action="{{ url_for('update_avatar') }}" enctype="multipart/form-data" class="avatar-upload-form">
+        <input type="file" name="avatar" id="avatarInput" accept="image/png,image/jpeg,image/gif,image/webp" required onchange="previewAvatar(this)">
+        <div class="avatar-actions">
+          <button class="btn primary" type="submit">Upload picture</button>
+        </div>
+      </form>
+      {% if user_avatar_url %}
+        <form method="post" action="{{ url_for('update_avatar') }}">
+          <input type="hidden" name="action" value="remove">
+          <button class="btn secondary" type="submit">Use initial instead</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="panel settings-panel">
+  <div class="panel-head">
+    <div>
+      <h2>My profile</h2>
+      <p class="muted small">Update your personal details and sign-in credentials.</p>
+    </div>
+  </div>
+  <form method="post" action="{{ url_for('update_profile_settings') }}" class="record-form">
+    <label>Full name
+      <input name="name" value="{{ current_user.name }}" required maxlength="100">
+    </label>
+    <label>Email address
+      <input type="email" name="email" value="{{ current_user.email }}" required maxlength="180">
+    </label>
+    <div class="profile-divider"></div>
+    <h2>Change password</h2>
+    <p class="muted small">Leave the password fields blank if you do not want to change your password.</p>
+    <label>Current password
+      <span class="password-field">
+        <input type="password" name="current_password" autocomplete="current-password">
+        <button type="button" class="password-toggle" aria-label="Show password" aria-pressed="false" onclick="togglePassword(this)">Show</button>
+      </span>
+    </label>
+    <label>New password
+      <span class="password-field">
+        <input type="password" name="new_password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+        <button type="button" class="password-toggle" aria-label="Show password" aria-pressed="false" onclick="togglePassword(this)">Show</button>
+      </span>
+    </label>
+    <div>
+      <button class="btn primary" type="submit">Save profile</button>
+    </div>
+  </form>
+</section>
+</div>
+
+{% elif active_tab == 'appearance' %}
+<div class="settings-stack">
+  <section class="panel settings-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Theme</h2>
+        <p class="muted small">Choose how FaithTrack looks on this device. Your preference stays consistent across tabs.</p>
+      </div>
+    </div>
+    <div class="theme-options" role="radiogroup" aria-label="Color appearance">
+      <button type="button" class="theme-card" data-theme-choice="light" onclick="setTheme('light')">
+        <span class="theme-preview theme-preview-light" aria-hidden="true">
+          <span class="tp-bar"></span>
+          <span class="tp-body"><span></span><span></span></span>
+        </span>
+        <span class="theme-card-meta">
+          <b>Light</b>
+          <span class="muted small">Warm, bright paper-like surface</span>
+        </span>
+        <span class="theme-badge">Active</span>
+      </button>
+      <button type="button" class="theme-card" data-theme-choice="dark" onclick="setTheme('dark')">
+        <span class="theme-preview theme-preview-dark" aria-hidden="true">
+          <span class="tp-bar"></span>
+          <span class="tp-body"><span></span><span></span></span>
+        </span>
+        <span class="theme-card-meta">
+          <b>Dark</b>
+          <span class="muted small">Low-glare dark workspace for evening reflection</span>
+        </span>
+        <span class="theme-badge">Active</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="panel settings-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Display &amp; reading comfort</h2>
+        <p class="muted small">Personalize accent colour, notes reading size, and financial privacy.</p>
+      </div>
+    </div>
+    <form method="post" action="{{ url_for('update_appearance') }}" class="record-form">
+      <div>
+        <span class="field-heading">Accent colour</span>
+        <div class="accent-grid">
+          {% for code, label, hex_val in accent_colors %}
+            <label class="accent-option">
+              <input type="radio" name="accent_color" value="{{ code }}" {{ 'checked' if user_settings.accent_color == code }}>
+              <span class="accent-pill">
+                <span class="accent-dot" style="background: {{ hex_val }}"></span>
+                <span>{{ label }}</span>
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <label>Notes reading size
+        <select name="notes_font_size">
+          <option value="compact" {{ 'selected' if user_settings.notes_font_size == 'compact' }}>Compact</option>
+          <option value="normal" {{ 'selected' if user_settings.notes_font_size == 'normal' }}>Normal</option>
+          <option value="large" {{ 'selected' if user_settings.notes_font_size == 'large' }}>Large</option>
+        </select>
+      </label>
+
+      <label class="checkbox-row">
+        <input type="checkbox" name="privacy_mode" {{ 'checked' if user_settings.privacy_mode }}>
+        <span>Privacy Mode — hide Finance amounts across the app</span>
+      </label>
+
+      <div>
+        <button class="btn primary" type="submit">Save display settings</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+{% elif active_tab == 'preferences' %}
+<div class="settings-stack">
+  <section class="panel settings-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Journal preferences</h2>
+        <p class="muted small">Customize currency, sorting, date formatting, targets, and scripture display.</p>
+      </div>
+    </div>
+    <form method="post" action="{{ url_for('update_preferences') }}" class="record-form">
+      <label>Finance currency
+        <select name="currency">
+          {% for item in currencies %}
+            <option value="{{ item.code }}" {{ 'selected' if user_settings.currency == item.code }}>{{ item.label }} · 1 {{ item.code }} ≈ ${{ '{:.4f}'.format(item.usd_rate) if item.usd_rate < 0.01 else '{:.3f}'.format(item.usd_rate) }} USD{% if item.is_live %} (live){% endif %}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Default overview period
+        <select name="default_period">
+          <option value="month" {{ 'selected' if user_settings.default_period == 'month' }}>This month</option>
+          <option value="year" {{ 'selected' if user_settings.default_period == 'year' }}>This year</option>
+        </select>
+      </label>
+      <label>Default record sort order
+        <select name="record_sort">
+          <option value="asc" {{ 'selected' if user_settings.record_sort == 'asc' }}>Oldest first (ascending by date)</option>
+          <option value="desc" {{ 'selected' if user_settings.record_sort == 'desc' }}>Newest first (descending by date)</option>
+        </select>
+      </label>
+      <label>Date format
+        <select name="date_format">
+          {% for code, example in date_formats %}
+            <option value="{{ code }}" {{ 'selected' if user_settings.date_format == code }}>{{ example }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="inline-two">
+        <label>Fasting display unit
+          <select name="fasting_unit">
+            <option value="hours" {{ 'selected' if user_settings.fasting_unit != 'days' }}>Hours</option>
+            <option value="days" {{ 'selected' if user_settings.fasting_unit == 'days' }}>Days</option>
+          </select>
+        </label>
+        <label>Hours per fasting day
+          <select name="fasting_day_hours">
+            <option value="24" {{ 'selected' if (user_settings.fasting_day_hours or 24) == 24 }}>24 hours (full day)</option>
+            <option value="16" {{ 'selected' if user_settings.fasting_day_hours == 16 }}>16 hours</option>
+            <option value="12" {{ 'selected' if user_settings.fasting_day_hours == 12 }}>12 hours (sunrise to sunset)</option>
+          </select>
+        </label>
+      </div>
+      <label class="checkbox-row">
+        <input type="checkbox" name="auto_copy_targets" {{ 'checked' if user_settings.auto_copy_targets }}>
+        <span>Auto-copy previous month's targets when opening a new empty month</span>
+      </label>
+
+      <div class="profile-divider"></div>
+      <h2>Scripture &amp; Bible translation</h2>
+      <label class="checkbox-row">
+        <input type="checkbox" name="show_verse" {{ 'checked' if user_settings.show_verse }}>
+        <span>Show scripture banner on the Overview page</span>
+      </label>
+      <label>Scripture mode
+        <select name="verse_mode">
+          <option value="custom" {{ 'selected' if user_settings.verse_mode == 'custom' }}>Personal anchor verse</option>
+          <option value="daily" {{ 'selected' if user_settings.verse_mode == 'daily' }}>Daily rotating reflection verse</option>
+        </select>
+      </label>
+      <label>Bible translation
+        <input name="bible_translation" value="KJV" readonly class="readonly-input">
+      </label>
+      <label>Personal anchor verse
+        <textarea name="verse_text" rows="2" maxlength="300" placeholder="{{ default_verse_text }}">{{ user_settings.verse_text }}</textarea>
+      </label>
+      <label>Personal scripture reference
+        <input name="verse_ref" maxlength="100" value="{{ user_settings.verse_ref }}" placeholder="{{ default_verse_ref }}">
+      </label>
+      <div>
+        <button class="btn primary" type="submit">Save preferences</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel settings-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Custom currencies</h2>
+        <p class="muted small">Add any currency. Using a standard 3-letter ISO code (e.g. BWP, CAD, AUD) fetches live USD rates automatically; your entered rate is used as an offline fallback.</p>
+      </div>
+    </div>
+    <form method="post" action="{{ url_for('manage_custom_currency') }}" class="inline-grid-form">
+      <label>Symbol / code
+        <input name="code" required maxlength="10" placeholder="e.g. A$, CAD, BWP">
+      </label>
+      <label>Currency name
+        <input name="label" required maxlength="60" placeholder="e.g. Botswana Pula">
+      </label>
+      <label>1 unit in USD ($)
+        <input name="usd_rate" type="number" step="0.00001" min="0.00001" required placeholder="e.g. 0.073">
+      </label>
+      <button class="btn primary" type="submit">Add currency</button>
+    </form>
+    {% if custom_currencies %}
+      <div class="chip-list">
+        {% for cc in custom_currencies %}
+          <form method="post" action="{{ url_for('manage_custom_currency') }}" class="chip-item">
+            <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="currency_id" value="{{ cc.id }}">
+            <span><b>{{ cc.code }}</b> · {{ cc.label }} (1 = ${{ '{:g}'.format(cc.usd_rate) }})</span>
+            <button type="submit" class="chip-remove" aria-label="Remove {{ cc.label }}">×</button>
+          </form>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="panel settings-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Custom entry types</h2>
+        <p class="muted small">Add your own record types under any category (e.g. Fasting under Prayer, Firstfruits under Finance).</p>
+      </div>
+    </div>
+    <form method="post" action="{{ url_for('manage_custom_kind') }}" class="inline-grid-form two-field">
+      <label>Category
+        <select name="category">
+          {% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Entry type name
+        <input name="name" required maxlength="60" placeholder="e.g. Firstfruits, Fasting, Devotional">
+      </label>
+      <button class="btn primary" type="submit">Add type</button>
+    </form>
+    {% if custom_kinds %}
+      <div class="chip-list">
+        {% for ck in custom_kinds %}
+          <form method="post" action="{{ url_for('manage_custom_kind') }}" class="chip-item">
+            <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="kind_id" value="{{ ck.id }}">
+            <span><b>{{ ck.category }}</b> · {{ ck.name }}</span>
+            <button type="submit" class="chip-remove" aria-label="Remove {{ ck.name }}">×</button>
+          </form>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+{% elif active_tab == 'data' %}
+<div class="settings-stack">
+  <section class="panel settings-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Firebase cloud sync</h2>
+        <p class="muted small">Keep your records, monthly targets, and preferences synced across all your devices with verified email sign-in.</p>
+      </div>
+      <span class="daily-goal-badge">{{ 'Connected' if firebase_is_enabled and current_user.firebase_uid else ('Ready' if firebase_is_enabled else 'Local mode') }}</span>
+    </div>
+    {% if firebase_is_enabled and current_user.firebase_uid %}
+      <p class="muted small" style="margin-bottom: 14px;">
+        Account verified: <b>{{ 'Yes' if current_user.email_verified else 'Pending' }}</b>
+        {% if last_synced_at %} · Last synced: <b>{{ last_synced_at }}</b>{% endif %}
+      </p>
+      <form method="post" action="{{ url_for('sync_now') }}">
+        <button class="btn primary" type="submit">Sync to cloud now</button>
+      </form>
+    {% elif firebase_is_enabled %}
+      <p class="muted small">Firebase is active. Register or sign in with your own email account to sync across devices (the shared demo account stays local).</p>
+    {% else %}
+      <p class="muted small">Currently running in local SQLite mode. Add <code>FIREBASE_API_KEY</code> and <code>FIREBASE_PROJECT_ID</code> to your <code>.env</code> file (see <code>FIREBASE_SETUP.md</code>) to enable multi-device sync, email verification, and password resets.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel settings-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Export your journal</h2>
+        <p class="muted small">Download a personal backup of your {{ record_count }} record{{ '' if record_count == 1 else 's' }} and {{ target_count }} monthly target{{ '' if target_count == 1 else 's' }}.</p>
+      </div>
+    </div>
+    <div class="export-actions">
+      <a class="btn primary" href="{{ url_for('export_data', format='csv') }}">Download CSV (records)</a>
+      <a class="btn secondary" href="{{ url_for('export_data', format='json') }}">Download JSON (full backup)</a>
+    </div>
+  </section>
+
+  <section class="panel settings-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Import JSON backup</h2>
+        <p class="muted small">Restore records and monthly targets from a previous FaithTrack JSON export. Duplicate entries are skipped automatically.</p>
+      </div>
+    </div>
+    <form method="post" action="{{ url_for('import_data') }}" enctype="multipart/form-data" class="record-form">
+      <label>Backup file (.json)
+        <input type="file" name="backup_file" accept=".json,application/json" required>
+      </label>
+      <div>
+        <button class="btn primary" type="submit">Import backup</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel settings-panel danger-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Reset records</h2>
+        <p class="muted small">Clear saved records for a specific category or year without deleting your account.</p>
+      </div>
+    </div>
+    <form method="post" action="{{ url_for('reset_records') }}" class="record-form" onsubmit="return confirm('Permanently delete the selected records? This cannot be undone.');">
+      <div class="inline-two">
+        <label>Category
+          <select name="category">
+            <option value="all">All categories</option>
+            {% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Year
+          <select name="year">
+            <option value="all">All years</option>
+            {% for y in record_years %}<option value="{{ y }}">{{ y }}</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+      <label>Confirm with your current password
+        <span class="password-field">
+          <input type="password" name="confirm_password" required autocomplete="current-password" placeholder="Enter your password">
+          <button type="button" class="password-toggle" aria-label="Show password" aria-pressed="false" onclick="togglePassword(this)">Show</button>
+        </span>
+      </label>
+      <div>
+        <button class="btn danger" type="submit">Reset selected records</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel settings-panel danger-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Delete account</h2>
+        <p class="muted small">Permanently remove your account, records, targets, and settings. This action cannot be undone.</p>
+      </div>
+    </div>
+    {% if current_user.demo %}
+      <p class="muted small">The shared demo account cannot be deleted.</p>
+    {% else %}
+      <form method="post" action="{{ url_for('delete_account') }}" class="record-form" onsubmit="return confirm('Permanently delete your FaithTrack account and all saved records?');">
+        <label>Confirm with your current password
+          <span class="password-field">
+            <input type="password" name="confirm_password" required autocomplete="current-password" placeholder="Enter your password">
+            <button type="button" class="password-toggle" aria-label="Show password" aria-pressed="false" onclick="togglePassword(this)">Show</button>
+          </span>
+        </label>
+        <div>
+          <button class="btn danger" type="submit">Delete my account</button>
+        </div>
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}
