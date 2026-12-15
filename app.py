@@ -122,7 +122,7 @@ def get_live_usd_rates():
         return _LIVE_RATES_CACHE['rates']
     try:
         req = urllib.request.Request(LIVE_RATES_URL, headers={'User-Agent': 'FaithTrack/1.0'})
-        with urllib.request.urlopen(req, timeout=3, context=_ssl_context()) as resp:
+        with urllib.request.urlopen(req, timeout=1.2, context=_ssl_context()) as resp:
             payload = json.loads(resp.read().decode('utf-8'))
         rates = payload.get('rates')
         if isinstance(rates, dict) and rates.get('USD'):
@@ -551,8 +551,8 @@ def ensure_fresh_cloud_state():
         return
     sess_rev = session.get('cloud_rev')
     local_rev = _LOCAL_CLOUD_REV.get(fb_uid)
-    stale_age = (time.time() - _LOCAL_PULL_AT.get(fb_uid, 0)) > 10
-    if (sess_rev and sess_rev != local_rev) or stale_age:
+    stale_age = (time.time() - _LOCAL_PULL_AT.get(fb_uid, 0)) > 300
+    if (sess_rev and sess_rev != local_rev) or (not local_rev and not sess_rev) or stale_age:
         sync_pull(current_user)
 
 class Record(db.Model):
