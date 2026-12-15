@@ -13,6 +13,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from markupsafe import Markup, escape
 from sqlalchemy import inspect, text
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import generate_password_hash, check_password_hash
 from firebase_sync import (
     FirebaseError,
@@ -32,6 +33,8 @@ load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env'))
 
 IS_VERCEL = bool(os.environ.get('VERCEL') or os.environ.get('VERCEL_ENV'))
 app = Flask(__name__, instance_path='/tmp') if IS_VERCEL else Flask(__name__)
+if IS_VERCEL:
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'faithtrack-dev-change-me')
 default_sqlite = 'sqlite:////tmp/faithtrack.db' if IS_VERCEL else 'sqlite:///faithtrack.db'
 app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', default_sqlite).replace('postgres://','postgresql://',1)
@@ -39,8 +42,15 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['TEMPLATES_AUTO_RELOAD'] = True
 app.config['REMEMBER_COOKIE_DURATION'] = timedelta(days=30)
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+if IS_VERCEL:
+    app.config['SESSION_COOKIE_SECURE'] = True
+    app.config['REMEMBER_COOKIE_SECURE'] = True
 db = SQLAlchemy(app)
-login_manager = LoginManager(app); login_manager.login_view = 'login'
+login_manager = LoginManager(app)
+login_manager.login_view = 'login'
+login_manager.session_protection = None
 
 class User(UserMixin, db.Model):
     id=db.Column(db.Integer, primary_key=True); name=db.Column(db.String(100), nullable=False)
@@ -322,25 +332,29 @@ def inject_user_settings():
         'last_synced_at': session.get('last_synced_at'),
     }
 
+_FB_TOKEN_CACHE = {}
+
 def _store_fb_tokens(auth_res, email=None, name=None):
-    session['fb_id_token'] = auth_res.get('id_token', '')
-    session['fb_refresh_token'] = auth_res.get('refresh_token', '')
-    session['fb_expires_at'] = auth_res.get('expires_at', 0)
-    if auth_res.get('uid'):
-        session['fb_uid'] = auth_res['uid']
+    uid = auth_res.get('uid') or session.get('fb_uid') or ''
+    if uid:
+        session['fb_uid'] = uid
+        if auth_res.get('id_token'):
+            _FB_TOKEN_CACHE[uid] = (auth_res['id_token'], auth_res.get('expires_at', time.time() + 3000))
+    if auth_res.get('refresh_token'):
+        session['fb_refresh_token'] = auth_res['refresh_token']
     if email:
         session['fb_email'] = email.lower()
+        session['auth_email'] = email.lower()
     if name:
         session['fb_name'] = name
+        session['auth_name'] = name
 
 def _get_valid_fb_token():
-    id_token = session.get('fb_id_token')
+    uid = session.get('fb_uid') or ''
+    cached = _FB_TOKEN_CACHE.get(uid)
+    if cached and time.time() < cached[1]:
+        return cached[0]
     refresh_token = session.get('fb_refresh_token')
-    expires_at = session.get('fb_expires_at', 0)
-    if not id_token and not refresh_token:
-        return None
-    if id_token and time.time() < expires_at:
-        return id_token
     if refresh_token:
         try:
             refreshed = firebase_refresh_token(refresh_token)
@@ -348,7 +362,7 @@ def _get_valid_fb_token():
             return refreshed.get('id_token')
         except FirebaseError:
             return None
-    return id_token
+    return None
 
 def build_user_snapshot(user):
     s = get_user_settings(user)
@@ -500,27 +514,28 @@ class Target(db.Model):
 
 @login_manager.user_loader
 def load_user(uid):
+    auth_email = session.get('auth_email') or session.get('fb_email')
     u = db.session.get(User, int(uid))
-    if u:
+    if u and (not auth_email or u.email == auth_email):
         return u
-    # Serverless cold-start recovery (e.g. Vercel /tmp SQLite reset): rehydrate from Firebase session
-    fb_uid = session.get('fb_uid')
-    fb_email = session.get('fb_email')
-    if fb_uid and fb_email and firebase_enabled():
-        u = User.query.filter_by(email=fb_email).first()
+    # Serverless cold-start / container-switch recovery: rehydrate user from signed session
+    if auth_email:
+        u = User.query.filter_by(email=auth_email).first()
         if not u:
             u = User(
-                name=session.get('fb_name') or fb_email.split('@')[0].title(),
-                email=fb_email,
-                firebase_uid=fb_uid,
-                email_verified=True,
+                name=session.get('auth_name') or session.get('fb_name') or auth_email.split('@')[0].title(),
+                email=auth_email,
+                firebase_uid=session.get('fb_uid'),
+                email_verified=bool(session.get('fb_uid')),
             )
             u.set_password(os.urandom(16).hex())
             db.session.add(u)
             db.session.commit()
-        sync_pull(u)
+        if u.firebase_uid and firebase_enabled():
+            sync_pull(u)
+        session['_user_id'] = str(u.id)
         return u
-    return None
+    return u
 
 CATEGORIES=['Finance','Prayer','Fasting','Bible','Verses','Ministry','Messages','Books','Gratitude']
 KINDS={'Finance':['Tithes','Offerings','Bussing','Honour'],'Prayer':['Prayer session'],'Fasting':['Full fast','Water fast','Daniel fast','Partial fast'],'Bible':['Bible reading'],'Verses':['Memorised','Reviewing','Meditating'],'Ministry':['Leader','Soul won','Fellowship'],'Messages':['Message listened'],'Books':['Book reading'],'Gratitude':['Answered prayer','Daily gratitude','Testimony','Blessing']}
@@ -653,6 +668,8 @@ def login():
         if local_user and local_user.demo:
             if local_user.check_password(password):
                 session.permanent = True
+                session['auth_email'] = local_user.email
+                session['auth_name'] = local_user.name
                 login_user(local_user, remember=True)
                 session['show_login_intro'] = True
                 return redirect(url_for('home'))
@@ -698,6 +715,8 @@ def login():
 
         if local_user and local_user.check_password(password):
             session.permanent = True
+            session['auth_email'] = local_user.email
+            session['auth_name'] = local_user.name
             login_user(local_user, remember=True)
             session['show_login_intro'] = True
             return redirect(url_for('home'))
@@ -740,7 +759,7 @@ def register():
 
         if User.query.filter_by(email=email_lower).first(): flash('That email is already registered.','error')
         else:
-            u=User(name=name,email=email_lower); u.set_password(password); db.session.add(u); db.session.commit(); session.permanent = True; login_user(u, remember=True); session['show_login_intro'] = True; return redirect(url_for('home'))
+            u=User(name=name,email=email_lower); u.set_password(password); db.session.add(u); db.session.commit(); session.permanent = True; session['auth_email'] = u.email; session['auth_name'] = u.name; login_user(u, remember=True); session['show_login_intro'] = True; return redirect(url_for('home'))
     return render_template('auth.html',mode='register',name=name,email=email)
 
 @app.route('/verify-email', methods=['GET', 'POST'])
@@ -1262,7 +1281,7 @@ def delete_account():
 @app.route('/logout')
 @login_required
 def logout():
-    for k in ('fb_id_token', 'fb_refresh_token', 'fb_expires_at', 'fb_uid', 'fb_email', 'fb_name', 'last_synced_at', 'pending_verify_uid', 'pending_verify_email'):
+    for k in ('fb_id_token', 'fb_refresh_token', 'fb_expires_at', 'fb_uid', 'fb_email', 'fb_name', 'auth_email', 'auth_name', 'last_synced_at', 'pending_verify_uid', 'pending_verify_email'):
         session.pop(k, None)
     logout_user()
     return redirect(url_for('login'))
