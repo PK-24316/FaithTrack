@@ -165,6 +165,7 @@ function openEditModal(btn){
   if(!modal||!form||!btn)return;
   form.action=btn.getAttribute('data-edit-url')||'';
   const setVal=(id,attr)=>{const el=document.getElementById(id);if(el)el.value=btn.getAttribute(attr)||'';};
+  setVal('editSyncId','data-sync-id');
   setVal('editKind','data-kind');
   setVal('editDate','data-date');
   setVal('editTitle','data-title');

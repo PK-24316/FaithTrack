@@ -6,6 +6,7 @@ import re
 import ssl
 import time
 import urllib.request
+import uuid
 from datetime import date, datetime, timedelta
 from functools import wraps
 from flask import Flask, Response, render_template, request, redirect, url_for, flash, jsonify, session, send_from_directory
@@ -204,6 +205,16 @@ def ensure_schema():
                 conn.execute(text('ALTER TABLE user ADD COLUMN firebase_uid VARCHAR(128)'))
             if 'email_verified' not in existing_u:
                 conn.execute(text('ALTER TABLE user ADD COLUMN email_verified BOOLEAN NOT NULL DEFAULT 0'))
+    if 'record' in tables:
+        existing_r = {c['name'] for c in inspector.get_columns('record')}
+        if 'sync_id' not in existing_r:
+            with db.engine.begin() as conn:
+                conn.execute(text('ALTER TABLE record ADD COLUMN sync_id VARCHAR(36)'))
+        missing = Record.query.filter((Record.sync_id == None) | (Record.sync_id == '')).all()
+        if missing:
+            for r in missing:
+                r.sync_id = uuid.uuid4().hex
+            db.session.commit()
     if 'user_settings' in tables:
         existing = {c['name'] for c in inspector.get_columns('user_settings')}
         additions = [
@@ -395,6 +406,7 @@ def build_user_snapshot(user):
         'custom_currencies': [{'code': cc.code, 'label': cc.label, 'usd_rate': cc.usd_rate} for cc in curr_rows],
         'records': [
             {
+                'sync_id': r.sync_id or uuid.uuid4().hex,
                 'date': r.date.isoformat(), 'category': r.category, 'kind': r.kind,
                 'title': r.title or '', 'person': r.person or '', 'author': r.author or '',
                 'building': r.building or '', 'description': r.description or '',
@@ -443,7 +455,8 @@ def apply_user_snapshot(user, snapshot):
             except ValueError:
                 continue
             db.session.add(Record(
-                user_id=user.id, category=item['category'], kind=str(item.get('kind') or item['category'])[:60],
+                user_id=user.id, sync_id=str(item.get('sync_id') or uuid.uuid4().hex)[:36],
+                category=item['category'], kind=str(item.get('kind') or item['category'])[:60],
                 date=rec_date, title=str(item.get('title') or '')[:180], person=str(item.get('person') or '')[:180],
                 author='KJV' if item['category'] == 'Verses' else str(item.get('author') or '')[:180],
                 building=str(item.get('building') or '')[:120], description=str(item.get('description') or ''),
@@ -501,6 +514,7 @@ def sync_pull(user):
 
 class Record(db.Model):
     id=db.Column(db.Integer, primary_key=True); user_id=db.Column(db.Integer,db.ForeignKey('user.id'),nullable=False)
+    sync_id=db.Column(db.String(36), default=lambda: uuid.uuid4().hex)
     category=db.Column(db.String(30),nullable=False); kind=db.Column(db.String(60),nullable=False)
     title=db.Column(db.String(180)); person=db.Column(db.String(180)); author=db.Column(db.String(180))
     description=db.Column(db.Text); notes=db.Column(db.Text); amount=db.Column(db.Float); hours=db.Column(db.Float); chapters=db.Column(db.Integer)
@@ -1388,8 +1402,13 @@ def add(category):
 @app.route('/edit/<int:rid>', methods=['POST'])
 @login_required
 def edit_record(rid):
-    r = Record.query.filter_by(id=rid, user_id=current_user.id).first_or_404()
     f = request.form
+    sid = (f.get('sync_id') or '').strip()
+    r = Record.query.filter_by(sync_id=sid, user_id=current_user.id).first() if sid else None
+    if not r:
+        r = Record.query.filter_by(id=rid, user_id=current_user.id).first_or_404()
+    if not r.sync_id:
+        r.sync_id = uuid.uuid4().hex
     r.kind = f.get('kind', r.kind).strip()[:60] or r.kind
     if f.get('date'):
         try:
@@ -1426,7 +1445,11 @@ def edit_record(rid):
 @app.route('/delete/<int:rid>',methods=['POST'])
 @login_required
 def delete(rid):
-    r=Record.query.filter_by(id=rid,user_id=current_user.id).first_or_404(); c=r.category; rec_year=r.date.year; rec_month=r.date.month; db.session.delete(r); db.session.commit(); sync_push(current_user)
+    sid = (request.form.get('sync_id') or '').strip()
+    r = Record.query.filter_by(sync_id=sid, user_id=current_user.id).first() if sid else None
+    if not r:
+        r = Record.query.filter_by(id=rid, user_id=current_user.id).first_or_404()
+    c=r.category; rec_year=r.date.year; rec_month=r.date.month; db.session.delete(r); db.session.commit(); sync_push(current_user)
     period = request.form.get('period') if request.form.get('period') in ('month', 'year') else 'month'
     year = request.form.get('year', rec_year)
     month = request.form.get('month', rec_month)
