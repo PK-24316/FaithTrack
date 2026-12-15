@@ -286,3 +286,8 @@ document.addEventListener('keydown',e=>{
 document.querySelectorAll('.sidebar a').forEach(a=>a.addEventListener('click',closeSidebar));
 const dateInput=document.getElementById('entryDate');
 if(dateInput&&!dateInput.value)dateInput.value=new Date().toISOString().slice(0,10);
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('/sw.js').catch(()=>{});
+  });
+}

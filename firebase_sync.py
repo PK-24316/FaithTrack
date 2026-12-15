@@ -55,8 +55,8 @@ DEFAULT_FIREBASE_PROJECT_ID = 'faithtrack-35c2c'
 
 def get_config():
     return {
-        'api_key': (os.environ.get('FIREBASE_API_KEY') or DEFAULT_FIREBASE_API_KEY).strip(),
-        'project_id': (os.environ.get('FIREBASE_PROJECT_ID') or DEFAULT_FIREBASE_PROJECT_ID).strip(),
+        'api_key': (os.environ.get('FIREBASE_API_KEY') or '').strip() or DEFAULT_FIREBASE_API_KEY,
+        'project_id': (os.environ.get('FIREBASE_PROJECT_ID') or '').strip() or DEFAULT_FIREBASE_PROJECT_ID,
     }
 
 

@@ -8,7 +8,7 @@ import time
 import urllib.request
 from datetime import date, datetime, timedelta
 from functools import wraps
-from flask import Flask, Response, render_template, request, redirect, url_for, flash, jsonify, session
+from flask import Flask, Response, render_template, request, redirect, url_for, flash, jsonify, session, send_from_directory
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from markupsafe import Markup, escape
@@ -800,6 +800,17 @@ def verify_email():
             flash(exc.message, 'error')
     return render_template('verify_email.html', email=pending_email)
 
+@app.route('/manifest.json')
+def pwa_manifest():
+    return send_from_directory(app.static_folder, 'manifest.json', mimetype='application/manifest+json')
+
+@app.route('/sw.js')
+def pwa_service_worker():
+    resp = send_from_directory(app.static_folder, 'sw.js', mimetype='application/javascript')
+    resp.headers['Cache-Control'] = 'no-cache'
+    resp.headers['Service-Worker-Allowed'] = '/'
+    return resp
+
 @app.route('/forgot-password', methods=['GET', 'POST'])
 def forgot_password():
     email = ''
@@ -812,7 +823,7 @@ def forgot_password():
         else:
             try:
                 firebase_send_password_reset(email.lower())
-                flash('If an account exists for that email, a password reset link has been sent.', 'success')
+                flash('If this email is registered in Firebase, a reset link from noreply@faithtrack-35c2c.firebaseapp.com has been sent. Please check your Spam/Junk folder too.', 'success')
                 return redirect(url_for('login'))
             except FirebaseError as exc:
                 flash(exc.message, 'error')
