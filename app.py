@@ -30,9 +30,11 @@ from firebase_sync import (
 
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env'))
 
-app = Flask(__name__)
+IS_VERCEL = bool(os.environ.get('VERCEL') or os.environ.get('VERCEL_ENV'))
+app = Flask(__name__, instance_path='/tmp') if IS_VERCEL else Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'faithtrack-dev-change-me')
-app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', 'sqlite:///faithtrack.db').replace('postgres://','postgresql://',1)
+default_sqlite = 'sqlite:////tmp/faithtrack.db' if IS_VERCEL else 'sqlite:///faithtrack.db'
+app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', default_sqlite).replace('postgres://','postgresql://',1)
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['TEMPLATES_AUTO_RELOAD'] = True
 app.config['REMEMBER_COOKIE_DURATION'] = timedelta(days=30)
@@ -320,10 +322,16 @@ def inject_user_settings():
         'last_synced_at': session.get('last_synced_at'),
     }
 
-def _store_fb_tokens(auth_res):
+def _store_fb_tokens(auth_res, email=None, name=None):
     session['fb_id_token'] = auth_res.get('id_token', '')
     session['fb_refresh_token'] = auth_res.get('refresh_token', '')
     session['fb_expires_at'] = auth_res.get('expires_at', 0)
+    if auth_res.get('uid'):
+        session['fb_uid'] = auth_res['uid']
+    if email:
+        session['fb_email'] = email.lower()
+    if name:
+        session['fb_name'] = name
 
 def _get_valid_fb_token():
     id_token = session.get('fb_id_token')
@@ -491,7 +499,28 @@ class Target(db.Model):
     value=db.Column(db.Float,nullable=False); month=db.Column(db.Integer,nullable=False); year=db.Column(db.Integer,nullable=False)
 
 @login_manager.user_loader
-def load_user(uid): return db.session.get(User,int(uid))
+def load_user(uid):
+    u = db.session.get(User, int(uid))
+    if u:
+        return u
+    # Serverless cold-start recovery (e.g. Vercel /tmp SQLite reset): rehydrate from Firebase session
+    fb_uid = session.get('fb_uid')
+    fb_email = session.get('fb_email')
+    if fb_uid and fb_email and firebase_enabled():
+        u = User.query.filter_by(email=fb_email).first()
+        if not u:
+            u = User(
+                name=session.get('fb_name') or fb_email.split('@')[0].title(),
+                email=fb_email,
+                firebase_uid=fb_uid,
+                email_verified=True,
+            )
+            u.set_password(os.urandom(16).hex())
+            db.session.add(u)
+            db.session.commit()
+        sync_pull(u)
+        return u
+    return None
 
 CATEGORIES=['Finance','Prayer','Fasting','Bible','Verses','Ministry','Messages','Books','Gratitude']
 KINDS={'Finance':['Tithes','Offerings','Bussing','Honour'],'Prayer':['Prayer session'],'Fasting':['Full fast','Water fast','Daniel fast','Partial fast'],'Bible':['Bible reading'],'Verses':['Memorised','Reviewing','Meditating'],'Ministry':['Leader','Soul won','Fellowship'],'Messages':['Message listened'],'Books':['Book reading'],'Gratitude':['Answered prayer','Daily gratitude','Testimony','Blessing']}
@@ -653,7 +682,7 @@ def login():
                 u.set_password(password)
             db.session.commit()
 
-            _store_fb_tokens(fb)
+            _store_fb_tokens(fb, email=u.email, name=u.name)
             if not fb['email_verified']:
                 session['pending_verify_uid'] = u.id
                 session['pending_verify_email'] = u.email
@@ -703,7 +732,7 @@ def register():
                 u.email_verified = False
                 u.set_password(password)
             db.session.commit()
-            _store_fb_tokens(fb)
+            _store_fb_tokens(fb, email=u.email, name=u.name)
             session['pending_verify_uid'] = u.id
             session['pending_verify_email'] = u.email
             flash('Account created! We sent a verification link to your email address.', 'success')
@@ -1233,7 +1262,7 @@ def delete_account():
 @app.route('/logout')
 @login_required
 def logout():
-    for k in ('fb_id_token', 'fb_refresh_token', 'fb_expires_at', 'last_synced_at', 'pending_verify_uid', 'pending_verify_email'):
+    for k in ('fb_id_token', 'fb_refresh_token', 'fb_expires_at', 'fb_uid', 'fb_email', 'fb_name', 'last_synced_at', 'pending_verify_uid', 'pending_verify_email'):
         session.pop(k, None)
     logout_user()
     return redirect(url_for('login'))
