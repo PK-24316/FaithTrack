@@ -21,13 +21,16 @@ ERROR_MESSAGES = {
     'TOO_MANY_ATTEMPTS_TRY_LATER': 'Too many attempts. Please wait a few minutes and try again.',
     'INVALID_ID_TOKEN': 'Your session expired. Please sign in again.',
     'CONFIGURATION_NOT_FOUND': 'Firebase Authentication is not enabled yet. In Firebase Console, open Authentication → Get started and enable Email/Password.',
+    'API_KEY_INVALID': 'Firebase API key in environment variables is invalid. Check FIREBASE_API_KEY in Vercel.',
+    'INVALID_OOB_CODE': 'That link is invalid or has expired.',
+    'EXPIRED_OOB_CODE': 'That link has expired. Please request a new one.',
 }
 
 
 class FirebaseError(Exception):
     def __init__(self, code, message=None):
         self.code = code
-        self.message = message or ERROR_MESSAGES.get(code, 'Authentication request failed. Please try again.')
+        self.message = message or ERROR_MESSAGES.get(code, f'Authentication request failed ({code}). Please try again.')
         super().__init__(self.message)
 
 
@@ -54,9 +57,15 @@ DEFAULT_FIREBASE_PROJECT_ID = 'faithtrack-35c2c'
 
 
 def get_config():
+    raw_key = (os.environ.get('FIREBASE_API_KEY') or '').strip().strip('"').strip("'")
+    raw_pid = (os.environ.get('FIREBASE_PROJECT_ID') or '').strip().strip('"').strip("'")
+    if not raw_key.startswith('AIza') or len(raw_key) < 30:
+        raw_key = DEFAULT_FIREBASE_API_KEY
+    if not raw_pid or ' ' in raw_pid:
+        raw_pid = DEFAULT_FIREBASE_PROJECT_ID
     return {
-        'api_key': (os.environ.get('FIREBASE_API_KEY') or '').strip() or DEFAULT_FIREBASE_API_KEY,
-        'project_id': (os.environ.get('FIREBASE_PROJECT_ID') or '').strip() or DEFAULT_FIREBASE_PROJECT_ID,
+        'api_key': raw_key,
+        'project_id': raw_pid,
     }
 
 
