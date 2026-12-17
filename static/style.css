@@ -402,6 +402,14 @@ html.intro-done .intro-splash { display: none; }
 .dark .intro-approved { background: color-mix(in srgb, var(--accent2) 18%, transparent); color: var(--accent2); border-color: color-mix(in srgb, var(--accent2) 35%, transparent); }
 .auth-submit-btn.is-loading { opacity: .82; cursor: wait; }
 .auth-status { text-align: center; margin: -6px 0 0; }
+
+/* Align stat-card footers across all rows & move mobile close '×' to top-right */
+.stat-card { display: flex; flex-direction: column; }
+.stat-label { margin-bottom: 16px; }
+.stat-foot { margin-top: auto; }
+@media(max-width:640px) {
+  body.nav-open .mobile-menu-toggle { left: auto; right: 14px; top: 12px; }
+}
 .dark .intro-progress span { background: var(--accent2); }
 .intro-skip { position: fixed; top: 22px; right: 24px; z-index: 210; border: 1px solid var(--line); background: var(--surface); color: var(--muted); padding: 7px 14px; border-radius: 999px; font: 600 12px 'DM Sans', sans-serif; cursor: pointer; opacity: .88; }
 .intro-skip:hover { color: var(--accent); border-color: var(--accent2); opacity: 1; }
