@@ -403,12 +403,25 @@ html.intro-done .intro-splash { display: none; }
 .auth-submit-btn.is-loading { opacity: .82; cursor: wait; }
 .auth-status { text-align: center; margin: -6px 0 0; }
 
-/* Align stat-card footers across all rows & move mobile close '×' to top-right */
+/* Align stat-card footers across all rows & place mobile close '×' inside sidebar top-right */
 .stat-card { display: flex; flex-direction: column; }
 .stat-label { margin-bottom: 16px; }
 .stat-foot { margin-top: auto; }
+.sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 30px; }
+.sidebar-head .brand { margin: 0 0 0 7px; }
+.sidebar-close-btn { display: none; width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 20px; line-height: 1; cursor: pointer; align-items: center; justify-content: center; flex-shrink: 0; }
+.sidebar-close-btn:hover { background: var(--soft); color: var(--accent); }
+.dark .sidebar-close-btn { background: #1e1e1e; border-color: #3c3c3c; color: #d4d4d4; }
+.dark .sidebar-close-btn:hover { background: #37373d; color: #ffffff; }
+@media(max-width:900px) {
+  .sidebar-head { margin-bottom: 20px; justify-content: center; }
+  .sidebar-head .brand { margin-left: 0; }
+}
 @media(max-width:640px) {
-  body.nav-open .mobile-menu-toggle { left: auto; right: 14px; top: 12px; }
+  .sidebar-head { justify-content: space-between; margin: 0 0 22px; }
+  .sidebar-head .brand { margin: 0 0 0 4px; }
+  .sidebar-close-btn { display: inline-flex; }
+  body.nav-open .mobile-menu-toggle { display: none; }
 }
 
 /* Fix iOS Safari date input width/height & alignment inside forms */
