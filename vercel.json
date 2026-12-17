@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "regions": ["cpt1"],
   "builds": [
     {
       "src": "app.py",
@@ -7,6 +8,13 @@
     }
   ],
   "routes": [
+    {
+      "src": "/static/(.*)",
+      "headers": {
+        "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"
+      },
+      "dest": "app.py"
+    },
     {
       "src": "/(.*)",
       "dest": "app.py"

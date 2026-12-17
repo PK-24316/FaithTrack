@@ -42,7 +42,8 @@ app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'faithtrack-dev-change-m
 default_sqlite = 'sqlite:////tmp/faithtrack.db' if IS_VERCEL else 'sqlite:///faithtrack.db'
 app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', default_sqlite).replace('postgres://','postgresql://',1)
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.config['TEMPLATES_AUTO_RELOAD'] = True
+app.config['TEMPLATES_AUTO_RELOAD'] = not IS_VERCEL
+app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 86400
 app.config['REMEMBER_COOKIE_DURATION'] = timedelta(days=30)
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'

@@ -311,6 +311,58 @@ document.addEventListener('keydown',e=>{
 document.querySelectorAll('.sidebar a').forEach(a=>a.addEventListener('click',closeSidebar));
 const dateInput=document.getElementById('entryDate');
 if(dateInput&&!dateInput.value)dateInput.value=new Date().toISOString().slice(0,10);
+
+function startNavProgress(){
+  const bar=document.getElementById('navProgress');
+  if(bar)bar.classList.add('is-active');
+}
+window.addEventListener('pageshow',()=>{
+  const bar=document.getElementById('navProgress');
+  if(bar)bar.classList.remove('is-active');
+});
+
+// Prefetch internal navigation links on hover / touchstart to warm the Service Worker cache
+const _prefetchedUrls=new Set();
+function prefetchLink(a){
+  if(!a||!a.href)return;
+  try{
+    const u=new URL(a.href,location.origin);
+    if(u.origin!==location.origin)return;
+    if(u.pathname.startsWith('/logout')||u.pathname.startsWith('/settings/export'))return;
+    const key=u.pathname+u.search;
+    if(_prefetchedUrls.has(key))return;
+    _prefetchedUrls.add(key);
+    fetch(key,{credentials:'same-origin',headers:{'Accept':'text/html'}}).catch(()=>{});
+  }catch(e){}
+}
+document.querySelectorAll('.sidebar a, .stat-card, .settings-tab, .footer-links a').forEach(a=>{
+  a.addEventListener('pointerenter',()=>prefetchLink(a),{passive:true});
+  a.addEventListener('touchstart',()=>prefetchLink(a),{passive:true});
+  a.addEventListener('click',e=>{
+    if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey)return;
+    if(a.getAttribute('href')&&!a.getAttribute('href').startsWith('#'))startNavProgress();
+  });
+});
+
+// Instant visual feedback on all POST forms + optimistic fade-out on record deletion
+document.querySelectorAll('form[method="post"]').forEach(form=>{
+  form.addEventListener('submit',e=>{
+    if(e.defaultPrevented)return;
+    if(navigator.serviceWorker&&navigator.serviceWorker.controller){
+      navigator.serviceWorker.controller.postMessage('CLEAR_PAGE_CACHE');
+    }
+    startNavProgress();
+    const rec=form.closest('.record');
+    if(rec&&form.querySelector('.delete-btn')){
+      rec.classList.add('is-deleting');
+    }
+    const submitBtn=form.querySelector('button[type="submit"], button:not([type])');
+    if(submitBtn&&!submitBtn.classList.contains('delete-btn')&&!submitBtn.classList.contains('chip-remove')){
+      submitBtn.classList.add('is-loading');
+    }
+  });
+});
+
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('/sw.js').catch(()=>{});
