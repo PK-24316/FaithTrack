@@ -1,3 +1,4 @@
+import base64
 import csv
 import hashlib
 import io
@@ -161,6 +162,23 @@ DAILY_VERSES = [
     ('Study to shew thyself approved unto God, a workman that needeth not to be ashamed.', '2 TIMOTHY 2:15'),
     ('They that wait upon the LORD shall renew their strength.', 'ISAIAH 40:31'),
     ('Create in me a clean heart, O God; and renew a right spirit within me.', 'PSALM 51:10'),
+    ('The LORD is my light and my salvation; whom shall I fear?', 'PSALM 27:1'),
+    ('For we walk by faith, not by sight.', '2 CORINTHIANS 5:7'),
+    ('Delight thyself also in the LORD; and he shall give thee the desires of thine heart.', 'PSALM 37:4'),
+    ('Cast thy burden upon the LORD, and he shall sustain thee.', 'PSALM 55:22'),
+    ('Commit thy works unto the LORD, and thy thoughts shall be established.', 'PROVERBS 16:3'),
+    ('Be strong and of a good courage; be not afraid, neither be thou dismayed.', 'JOSHUA 1:9'),
+    ('And we know that all things work together for good to them that love God.', 'ROMANS 8:28'),
+    ('The joy of the LORD is your strength.', 'NEHEMIAH 8:10'),
+    ('Watch and pray, that ye enter not into temptation.', 'MATTHEW 26:41'),
+    ('For God hath not given us the spirit of fear; but of power, and of love, and of a sound mind.', '2 TIMOTHY 1:7'),
+    ('Thou wilt keep him in perfect peace, whose mind is stayed on thee.', 'ISAIAH 26:3'),
+    ('Wait on the LORD: be of good courage, and he shall strengthen thine heart.', 'PSALM 27:14'),
+    ('I will bless the LORD at all times: his praise shall continually be in my mouth.', 'PSALM 34:1'),
+    ('Thy word have I hid in mine heart, that I might not sin against thee.', 'PSALM 119:11'),
+    ('The name of the LORD is a strong tower: the righteous runneth into it, and is safe.', 'PROVERBS 18:10'),
+    ('If any of you lack wisdom, let him ask of God, that giveth to all men liberally.', 'JAMES 1:5'),
+    ('Grace be unto you, and peace, from God our Father, and from the Lord Jesus Christ.', 'PHILIPPIANS 1:2'),
 ]
 
 class UserSettings(db.Model):
@@ -177,7 +195,7 @@ class UserSettings(db.Model):
     notes_font_size = db.Column(db.String(10), nullable=False, default='normal')
     privacy_mode = db.Column(db.Boolean, nullable=False, default=False)
     auto_copy_targets = db.Column(db.Boolean, nullable=False, default=False)
-    verse_mode = db.Column(db.String(10), nullable=False, default='custom')
+    verse_mode = db.Column(db.String(10), nullable=False, default='daily')
     bible_translation = db.Column(db.String(20), nullable=False, default='KJV')
     fasting_unit = db.Column(db.String(10), nullable=False, default='hours')
     fasting_day_hours = db.Column(db.Float, nullable=False, default=24.0)
@@ -297,12 +315,16 @@ def format_date_value(d, fmt='dmy'):
     return d.strftime('%d %b %Y')
 
 def active_verse_for(s):
-    if not s:
-        return DEFAULT_VERSE_TEXT, DEFAULT_VERSE_REF
-    translation = (s.bible_translation or 'KJV').strip()
-    if s.verse_mode == 'daily':
+    default_texts = {
+        DEFAULT_VERSE_TEXT,
+        'Examine yourselves, whether ye be in the faith; prove your own selves.',
+        '',
+    }
+    use_daily = (not s) or (s.verse_mode == 'daily') or ((s.verse_text or '').strip() in default_texts)
+    if use_daily:
         v_text, v_ref = DAILY_VERSES[date.today().toordinal() % len(DAILY_VERSES)]
         return v_text, f'{v_ref} · KJV'
+    translation = (s.bible_translation or 'KJV').strip()
     ref = (s.verse_ref or DEFAULT_VERSE_REF).strip()
     if '·' not in ref and translation:
         ref = f'{ref} · {translation}'
@@ -384,8 +406,16 @@ def build_user_snapshot(user):
                     .order_by(Target.year.asc(), Target.month.asc()).all())
     kinds_rows = CustomKind.query.filter_by(user_id=user.id).order_by(CustomKind.id.asc()).all()
     curr_rows = CustomCurrency.query.filter_by(user_id=user.id).order_by(CustomCurrency.id.asc()).all()
+    av = UserAvatar.query.filter_by(user_id=user.id).first()
+    avatar_payload = None
+    if av and av.data and len(av.data) <= 350_000:
+        avatar_payload = {
+            'mime_type': av.mime_type,
+            'data_b64': base64.b64encode(av.data).decode('ascii'),
+        }
     return {
         'updated_at': datetime.utcnow().isoformat() + 'Z',
+        'avatar': avatar_payload,
         'settings': {
             'currency': s.currency,
             'default_period': s.default_period,
@@ -479,6 +509,24 @@ def apply_user_snapshot(user, snapshot):
                 ))
             except (KeyError, TypeError, ValueError):
                 continue
+
+    if 'avatar' in snapshot:
+        av_data = snapshot.get('avatar')
+        existing_av = UserAvatar.query.filter_by(user_id=user.id).first()
+        if isinstance(av_data, dict) and av_data.get('data_b64') and av_data.get('mime_type'):
+            try:
+                raw_bytes = base64.b64decode(av_data['data_b64'])
+                mime = detect_image_mime(raw_bytes) or av_data['mime_type']
+                if existing_av:
+                    existing_av.mime_type = mime
+                    existing_av.data = raw_bytes
+                    existing_av.updated_at = datetime.utcnow()
+                else:
+                    db.session.add(UserAvatar(user_id=user.id, mime_type=mime, data=raw_bytes, updated_at=datetime.utcnow()))
+            except Exception:
+                pass
+        elif av_data is None and existing_av:
+            db.session.delete(existing_av)
 
     db.session.commit()
     return True
@@ -924,6 +972,7 @@ def update_avatar():
         if av:
             db.session.delete(av)
             db.session.commit()
+            sync_push(current_user)
             flash('Profile picture removed. Using your initial instead.', 'success')
         return redirect(url_for('settings', tab='profile'))
 
@@ -950,6 +999,7 @@ def update_avatar():
     else:
         db.session.add(UserAvatar(user_id=current_user.id, mime_type=mime, data=raw, updated_at=datetime.utcnow()))
     db.session.commit()
+    sync_push(current_user)
     flash('Your profile picture has been updated.', 'success')
     return redirect(url_for('settings', tab='profile'))
 

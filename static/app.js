@@ -93,11 +93,35 @@ function previewAvatar(input){
   if(!preview||!file)return;
   const reader=new FileReader();
   reader.onload=e=>{
+    const src=e.target.result;
     const img=document.createElement('img');
     img.className='avatar-img';
     img.alt='Selected profile picture';
-    img.src=e.target.result;
+    img.src=src;
     preview.replaceChildren(img);
+
+    // Resize & compress avatar to a crisp 256x256 JPEG so it uploads fast & syncs cleanly across devices
+    const loader=new Image();
+    loader.onload=()=>{
+      try{
+        const size=256;
+        const canvas=document.createElement('canvas');
+        canvas.width=size;
+        canvas.height=size;
+        const ctx=canvas.getContext('2d');
+        const side=Math.min(loader.width,loader.height);
+        const sx=(loader.width-side)/2;
+        const sy=(loader.height-side)/2;
+        ctx.drawImage(loader,sx,sy,side,side,0,0,size,size);
+        canvas.toBlob(blob=>{
+          if(!blob||typeof DataTransfer==='undefined')return;
+          const dt=new DataTransfer();
+          dt.items.add(new File([blob],'avatar.jpg',{type:'image/jpeg'}));
+          input.files=dt.files;
+        },'image/jpeg',0.85);
+      }catch(err){}
+    };
+    loader.src=src;
   };
   reader.readAsDataURL(file);
 }
