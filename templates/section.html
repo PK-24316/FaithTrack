@@ -3,9 +3,9 @@
 <div class="page-head">
   <div>
     <a class="back-link" href="{{url_for('home')}}">← Overview</a>
-    <p class="eyebrow">YOUR JOURNEY / {{ 'MEMORISED VERSES' if category == 'Verses' else category|upper }}</p>
-    <h1>{{ 'Memorised verses' if category == 'Verses' else category }}</h1>
-    <p class="muted">{% if category == 'Verses' %}Keep a treasury of scriptures you have hidden in your heart.{% elif category == 'Gratitude' %}Record answered prayers, blessings, and moments of thankfulness.{% else %}Keep a thoughtful record of your {{category|lower}} journey.{% endif %}</p>
+    <p class="eyebrow">YOUR JOURNEY / {{ category|cat_label|upper }}</p>
+    <h1>{{ category|cat_label }}</h1>
+    <p class="muted">{% if category == 'Verses' %}Keep a treasury of scriptures you have hidden in your heart.{% elif category == 'Gratitude' %}Record answered prayers, blessings, and moments of thankfulness.{% elif category == 'Trips' %}Log your trips and travels, reflections, and what you learned or will implement.{% else %}Keep a thoughtful record of your {{category|lower}} journey.{% endif %}</p>
   </div>
   {% if category_streak > 0 %}
     <div class="streak-pill" title="Current consecutive-day streak">✦ {{ category_streak }}-day streak</div>
@@ -39,6 +39,29 @@
     <button class="btn primary" type="submit">View month</button>
   </form>
 </section>
+
+{% if section_target %}
+<section class="panel section-target-banner {{ 'goal-met' if section_target.met }}">
+  <div class="daily-goal-head">
+    <div>
+      <b>◎ Monthly target ({{ month_names[month-1] }} {{ year }}): {% if category == 'Finance' and user_settings.privacy_mode %}•••• / ••••{% else %}{{'{:g}'.format(section_target.done)}} / {{'{:g}'.format(section_target.value)}}{% if section_target.metric == 'hours' %} hrs{% elif section_target.metric == 'chapters' %} chapters{% elif section_target.metric == 'amount' %} {{ user_settings.currency }}{% endif %}{% endif %}</b>
+      <p class="muted small">{% if section_target.met %}✓ Monthly target reached!{% elif category == 'Finance' and user_settings.privacy_mode %}Target in progress for {{ month_names[month-1] }}.{% else %}{{'{:g}'.format(section_target.remaining)}} remaining to reach your {{ month_names[month-1] }} target.{% endif %}</p>
+    </div>
+    <div class="daily-goal-actions">
+      <span class="daily-goal-badge">{{ section_target.pct }}%</span>
+      <a class="btn secondary btn-sm" href="{{ url_for('targets', month=month, year=year, category=category) }}">Edit target</a>
+    </div>
+  </div>
+  <div class="progress-track"><div style="width: {{ section_target.pct }}%"></div></div>
+</section>
+{% else %}
+<section class="panel section-target-empty">
+  <div class="daily-goal-head">
+    <p class="muted small">◎ No monthly target set for <b>{{ category|cat_label }}</b> in {{ month_names[month-1] }} {{ year }}.</p>
+    <a class="btn secondary btn-sm" href="{{ url_for('targets', month=month, year=year, category=category) }}">＋ Set monthly target</a>
+  </div>
+</section>
+{% endif %}
 
 {% if category == 'Verses' %}
   {% set v_pct = [((today_verses_count / daily_verse_goal) * 100)|round|int, 100]|min %}
@@ -175,6 +198,23 @@
           <textarea name="notes" rows="4" placeholder="Write the story, blessing, or reflection…"></textarea>
         </label>
       {% endif %}
+      {% if category=='Trips' %}
+        <label>Trip / event name
+          <input name="title" required placeholder="e.g. Cape Town Conference, Ghana Mission Trip">
+        </label>
+        <label>Destination / place
+          <input name="building" placeholder="e.g. Cape Town, South Africa">
+        </label>
+        <label>Purpose / highlights
+          <input name="description" placeholder="e.g. Outreach, leadership camp, church visit…">
+        </label>
+        <label>Notes
+          <textarea name="notes" rows="3" placeholder="Reflections, moments, people met, highlights…"></textarea>
+        </label>
+        <label>Things learned / What I will implement
+          <textarea name="learnings" rows="4" placeholder="Key lessons learned and action steps you will implement from this trip…"></textarea>
+        </label>
+      {% endif %}
       {% if category=='Finance' and kinds|length %}
         <label>Name (for honour)
           <input name="person" placeholder="Optional recipient name">
@@ -217,22 +257,31 @@
       </div>
       <div class="record-list" id="recordList">
         {% for r in rows %}
-          <article class="record" data-kind="{{ r.kind }}" data-search="{{ ((r.title or '') ~ ' ' ~ (r.person or '') ~ ' ' ~ (r.author or '') ~ ' ' ~ (r.building or '') ~ ' ' ~ (r.description or '') ~ ' ' ~ (r.notes or '') ~ ' ' ~ (r.kind or '') ~ ' ' ~ (r.date|fmt_date))|lower }}">
+          <article class="record" data-kind="{{ r.kind }}" data-search="{{ ((r.title or '') ~ ' ' ~ (r.person or '') ~ ' ' ~ (r.author or '') ~ ' ' ~ (r.building or '') ~ ' ' ~ (r.description or '') ~ ' ' ~ (r.notes or '') ~ ' ' ~ (r.learnings or '') ~ ' ' ~ (r.kind or '') ~ ' ' ~ (r.date|fmt_date))|lower }}">
             <div class="record-date">{{r.date.strftime('%d')}}<small>{{r.date.strftime('%b')}}</small></div>
             <div class="record-info">
               <b>{{r.title or r.person or r.kind}}</b>
               <span>{{r.date|fmt_date}} · {{r.kind}}{% if r.author %} · {{r.author}}{% endif %}{% if r.building %} · {{r.building}}{% endif %}{% if r.description %} · {{r.description}}{% endif %}</span>
               {% if r.notes %}
                 <p class="note-preview">{{r.notes}}</p>
+              {% endif %}
+              {% if r.learnings %}
+                <div class="learnings-preview">
+                  <span class="learnings-label">Things learned / To implement</span>
+                  <p class="note-preview">{{r.learnings}}</p>
+                </div>
+              {% endif %}
+              {% if r.notes or r.learnings %}
                 <button
                   type="button"
                   class="read-notes-btn"
                   data-note-title="{{ r.title or r.person or r.description or r.kind }}"
-                  data-note-meta="{{ 'Memorised verses' if category == 'Verses' else category }} · {{ r.date|fmt_date }}{% if r.author %} · {{ r.author }}{% endif %}{% if r.description and (r.title or r.person) %} · {{ r.description }}{% endif %}"
-                  data-note-body="{{ r.notes }}"
+                  data-note-meta="{{ category|cat_label }} · {{ r.date|fmt_date }}{% if r.author %} · {{ r.author }}{% endif %}{% if r.building %} · {{ r.building }}{% endif %}{% if r.description and (r.title or r.person) %} · {{ r.description }}{% endif %}"
+                  data-note-body="{{ r.notes or '' }}"
+                  data-note-learnings="{{ r.learnings or '' }}"
                   data-note-practice="{{ 'true' if category == 'Verses' else 'false' }}"
                   onclick="openNotesModal(this)"
-                >{{ 'Read / practice verse' if category == 'Verses' else 'Read notes' }}</button>
+                >{{ 'Read / practice verse' if category == 'Verses' else ('Read notes & learnings' if r.learnings else 'Read notes') }}</button>
               {% endif %}
             </div>
             <div class="record-value">
@@ -265,6 +314,7 @@
                   data-building="{{ r.building or '' }}"
                   data-description="{{ r.description or '' }}"
                   data-notes="{{ r.notes or '' }}"
+                  data-learnings="{{ r.learnings or '' }}"
                   data-amount="{{ r.amount if r.amount is not none else '' }}"
                   data-hours="{{ r.hours if r.hours is not none else '' }}"
                   data-chapters="{{ r.chapters if r.chapters is not none else '' }}"
@@ -307,6 +357,10 @@
       <button type="button" class="notes-modal-close" aria-label="Close notes" onclick="closeNotesModal()">×</button>
     </div>
     <div class="notes-modal-body" id="notesModalBody"></div>
+    <div class="notes-modal-learnings" id="notesModalLearningsWrap" hidden>
+      <p class="eyebrow">THINGS LEARNED / WHAT I WILL IMPLEMENT</p>
+      <div class="notes-modal-learnings-body" id="notesModalLearnings"></div>
+    </div>
     <div class="notes-modal-foot" id="notesModalFoot" hidden>
       <button type="button" class="btn secondary" id="notesPracticeBtn" onclick="toggleVersePractice()">Hide text to practice</button>
     </div>
@@ -318,7 +372,7 @@
     <div class="notes-modal-head">
       <div>
         <p class="eyebrow">UPDATE ENTRY</p>
-        <h2 id="editModalTitle">Edit {{ 'memorised verse' if category == 'Verses' else category|lower }} record</h2>
+        <h2 id="editModalTitle">Edit {{ 'memorised verse' if category == 'Verses' else ('trip' if category == 'Trips' else category|lower) }} record</h2>
       </div>
       <button type="button" class="notes-modal-close" aria-label="Close edit modal" onclick="closeEditModal()">×</button>
     </div>
@@ -422,6 +476,22 @@
         </label>
         <label>Notes / testimony
           <textarea name="notes" id="editNotes" rows="4"></textarea>
+        </label>
+      {% elif category == 'Trips' %}
+        <label>Trip / event name
+          <input name="title" id="editTitle" required>
+        </label>
+        <label>Destination / place
+          <input name="building" id="editBuilding">
+        </label>
+        <label>Purpose / highlights
+          <input name="description" id="editDescription">
+        </label>
+        <label>Notes
+          <textarea name="notes" id="editNotes" rows="3"></textarea>
+        </label>
+        <label>Things learned / What I will implement
+          <textarea name="learnings" id="editLearnings" rows="4"></textarea>
         </label>
       {% endif %}
       <div class="edit-modal-actions">

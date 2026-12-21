@@ -508,3 +508,80 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 @media (prefers-reduced-motion: reduce) {
   .verse, .verse::after, .verse-mark, .verse p, .verse small { animation: none; }
 }
+
+/* Active sidebar item & Monthly targets quick-access pill in topbar */
+.sidebar>a.is-active { background: var(--soft); color: var(--accent); font-weight: 600; }
+.dark .sidebar>a.is-active { background: #37373d; color: #ffffff; }
+.sidebar-targets-link { position: relative; }
+.nav-pill-count { margin-left: auto; font-style: normal; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--soft); color: var(--accent); }
+.dark .nav-pill-count { background: #2d2d30; color: var(--accent2); }
+@media(max-width:900px) { .nav-pill-count { display: none; } }
+@media(max-width:640px) { .nav-pill-count { display: inline-block; } }
+
+.topbar-targets-btn { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: var(--soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line)); font-size: 12px; font-weight: 600; transition: .15s ease; white-space: nowrap; }
+.topbar-targets-btn:hover, .topbar-targets-btn.is-active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+.topbar-targets-btn:hover .targets-btn-badge, .topbar-targets-btn.is-active .targets-btn-badge { background: rgba(255,255,255,.22); color: #ffffff; }
+.targets-btn-icon { font-size: 14px; line-height: 1; }
+.targets-btn-badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; background: var(--surface); color: var(--accent); }
+.dark .topbar-targets-btn { background: #2d2d30; color: var(--accent2); border-color: #3c3c3c; }
+.dark .topbar-targets-btn:hover, .dark .topbar-targets-btn.is-active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+.dark .targets-btn-badge { background: #1e1e1e; color: var(--accent2); }
+@media(max-width:440px) { .topbar-targets-btn { padding: 6px 9px; gap: 5px; font-size: 11px; } }
+
+/* Overview Monthly Targets panel */
+.overview-targets-panel { margin: 0 0 28px; display: grid; gap: 16px; border-left: 3px solid var(--accent); }
+.dark .overview-targets-panel { border-left-color: var(--accent2); }
+.overview-targets-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.overview-targets-head h2 { margin: 2px 0 0; }
+.overview-targets-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.overview-targets-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.overview-target-card { display: grid; gap: 8px; padding: 13px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); transition: .16s ease; }
+.overview-target-card:hover { border-color: var(--accent2); transform: translateY(-2px); }
+.overview-target-card.is-met { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.overview-target-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.overview-target-pct { font-size: 11px; font-weight: 700; color: var(--muted); }
+.overview-target-pct.is-met { color: var(--accent); }
+.dark .overview-target-pct.is-met { color: var(--accent2); }
+.overview-target-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); }
+.overview-targets-empty p { margin: 0; }
+@media(max-width:900px) { .overview-targets-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media(max-width:560px) { .overview-targets-grid { grid-template-columns: 1fr; } }
+
+/* Mini target progress bar inside Overview activity cards */
+.stat-target-mini { margin: -8px 0 12px; display: grid; gap: 5px; }
+.stat-target-mini-row { display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: var(--muted); }
+.stat-target-mini-row b { color: var(--accent); font-weight: 700; }
+.dark .stat-target-mini-row b { color: var(--accent2); }
+.progress-track.mini { height: 5px; }
+
+/* Section page Monthly Target banner */
+.section-target-banner { margin-bottom: 18px; display: grid; gap: 11px; border-left: 3px solid var(--accent); }
+.dark .section-target-banner { border-left-color: var(--accent2); }
+.section-target-empty { margin-bottom: 18px; padding: 14px 20px; }
+.section-target-empty p { margin: 0; }
+
+/* Targets page delete action & clickable category link */
+.progress-cat-link:hover { color: var(--accent); text-decoration: underline; }
+.dark .progress-cat-link:hover { color: var(--accent2); }
+.progress-label-right { display: inline-flex; align-items: center; gap: 8px; }
+.target-delete-form { display: inline; margin: 0; }
+.target-delete-btn { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 5px; border-radius: 5px; }
+.target-delete-btn:hover { color: #a84c5b; background: var(--soft); }
+.dark .target-delete-btn:hover { background: #37373d; }
+
+/* Trips: Things learned / What I will implement preview & modal section */
+.learnings-preview { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--soft); border-left: 2.5px solid var(--accent); }
+.dark .learnings-preview { background: #2d2d30; border-left-color: var(--accent2); }
+.learnings-label { display: block; font-size: 10px !important; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--accent) !important; margin-bottom: 3px; }
+.dark .learnings-label { color: var(--accent2) !important; }
+.learnings-preview .note-preview { margin: 0; color: var(--text); }
+.notes-modal-body[hidden] { display: none; }
+.notes-modal-learnings { padding: 16px 22px 22px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--soft) 55%, var(--surface)); overflow-y: auto; }
+.dark .notes-modal-learnings { background: #2a2a2e; }
+.notes-modal-learnings[hidden] { display: none; }
+.notes-modal-learnings .eyebrow { margin: 0 0 8px; color: var(--accent); }
+.dark .notes-modal-learnings .eyebrow { color: var(--accent2); }
+.notes-modal-learnings-body { font-size: 14px; line-height: 1.75; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+html[data-notes-size="compact"] .notes-modal-learnings-body { font-size: 13px; line-height: 1.6; }
+html[data-notes-size="normal"] .notes-modal-learnings-body { font-size: 15px; line-height: 1.75; }
+html[data-notes-size="large"] .notes-modal-learnings-body { font-size: 18px; line-height: 1.85; }

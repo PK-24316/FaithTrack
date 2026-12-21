@@ -227,9 +227,11 @@ def ensure_schema():
                 conn.execute(text('ALTER TABLE user ADD COLUMN email_verified BOOLEAN NOT NULL DEFAULT 0'))
     if 'record' in tables:
         existing_r = {c['name'] for c in inspector.get_columns('record')}
-        if 'sync_id' not in existing_r:
-            with db.engine.begin() as conn:
+        with db.engine.begin() as conn:
+            if 'sync_id' not in existing_r:
                 conn.execute(text('ALTER TABLE record ADD COLUMN sync_id VARCHAR(36)'))
+            if 'learnings' not in existing_r:
+                conn.execute(text('ALTER TABLE record ADD COLUMN learnings TEXT'))
         missing = Record.query.filter((Record.sync_id == None) | (Record.sync_id == '')).all()
         if missing:
             for r in missing:
@@ -336,6 +338,14 @@ def fmt_date_filter(d):
     s = get_user_settings(current_user)
     return format_date_value(d, s.date_format if s else 'dmy')
 
+@app.template_filter('cat_label')
+def cat_label_filter(c):
+    if c == 'Verses':
+        return 'Memorised verses'
+    if c == 'Trips':
+        return 'Trips & travels'
+    return c
+
 @app.template_filter('highlight_verse')
 def highlight_verse_filter(value):
     safe = str(escape(value or ''))
@@ -351,11 +361,20 @@ def highlight_verse_filter(value):
 def inject_user_settings():
     avatar_url = None
     s = get_user_settings(current_user)
+    topbar_targets = {'total': 0, 'met': 0}
     if current_user and getattr(current_user, 'is_authenticated', False):
         av = UserAvatar.query.filter_by(user_id=current_user.id).first()
         if av:
             ver = int(av.updated_at.timestamp()) if av.updated_at else 1
             avatar_url = url_for('user_avatar', uid=current_user.id, v=ver)
+        today = date.today()
+        cur_targets = Target.query.filter_by(
+            user_id=current_user.id, month=today.month, year=today.year
+        ).all()
+        if cur_targets:
+            cur_actual = totals(records_for('month', year=today.year, month=today.month))
+            met = sum(1 for t in cur_targets if t.value and cur_actual.get(t.category, 0) >= t.value)
+            topbar_targets = {'total': len(cur_targets), 'met': met}
     v_text, v_ref = active_verse_for(s)
     return {
         'user_settings': s,
@@ -365,6 +384,8 @@ def inject_user_settings():
         'current_year': date.today().year,
         'firebase_is_enabled': firebase_enabled(),
         'last_synced_at': session.get('last_synced_at'),
+        'all_categories': CATEGORIES,
+        'topbar_targets': topbar_targets,
     }
 
 _FB_TOKEN_CACHE = {}
@@ -442,7 +463,7 @@ def build_user_snapshot(user):
                 'date': r.date.isoformat(), 'category': r.category, 'kind': r.kind,
                 'title': r.title or '', 'person': r.person or '', 'author': r.author or '',
                 'building': r.building or '', 'description': r.description or '',
-                'notes': r.notes or '', 'amount': r.amount, 'hours': r.hours, 'chapters': r.chapters,
+                'notes': r.notes or '', 'learnings': r.learnings or '', 'amount': r.amount, 'hours': r.hours, 'chapters': r.chapters,
             }
             for r in records
         ],
@@ -492,7 +513,7 @@ def apply_user_snapshot(user, snapshot):
                 date=rec_date, title=str(item.get('title') or '')[:180], person=str(item.get('person') or '')[:180],
                 author='KJV' if item['category'] == 'Verses' else str(item.get('author') or '')[:180],
                 building=str(item.get('building') or '')[:120], description=str(item.get('description') or ''),
-                notes=str(item.get('notes') or ''),
+                notes=str(item.get('notes') or ''), learnings=str(item.get('learnings') or ''),
                 amount=float(item['amount']) if item.get('amount') not in (None, '') else None,
                 hours=float(item['hours']) if item.get('hours') not in (None, '') else None,
                 chapters=int(item['chapters']) if item.get('chapters') not in (None, '') else None,
@@ -609,7 +630,7 @@ class Record(db.Model):
     sync_id=db.Column(db.String(36), default=lambda: uuid.uuid4().hex)
     category=db.Column(db.String(30),nullable=False); kind=db.Column(db.String(60),nullable=False)
     title=db.Column(db.String(180)); person=db.Column(db.String(180)); author=db.Column(db.String(180))
-    description=db.Column(db.Text); notes=db.Column(db.Text); amount=db.Column(db.Float); hours=db.Column(db.Float); chapters=db.Column(db.Integer)
+    description=db.Column(db.Text); notes=db.Column(db.Text); learnings=db.Column(db.Text); amount=db.Column(db.Float); hours=db.Column(db.Float); chapters=db.Column(db.Integer)
     building=db.Column(db.String(120)); date=db.Column(db.Date,nullable=False,default=date.today)
     created_at=db.Column(db.DateTime,default=datetime.utcnow)
 
@@ -643,9 +664,9 @@ def load_user(uid):
         return u
     return u
 
-CATEGORIES=['Finance','Prayer','Fasting','Bible','Verses','Ministry','Messages','Books','Gratitude']
-KINDS={'Finance':['Tithes','Offerings','Bussing','Honour'],'Prayer':['Prayer session'],'Fasting':['Full fast','Water fast','Daniel fast','Partial fast'],'Bible':['Bible reading'],'Verses':['Memorised','Reviewing','Meditating'],'Ministry':['Leader','Soul won','Fellowship'],'Messages':['Message listened'],'Books':['Book reading'],'Gratitude':['Answered prayer','Daily gratitude','Testimony','Blessing']}
-METRICS={'Finance':('amount','R'),'Prayer':('hours','hours'),'Fasting':('hours','hours'),'Bible':('chapters','chapters'),'Verses':('count','verses'),'Ministry':('count','entries'),'Messages':('count','messages'),'Books':('count','books'),'Gratitude':('count','entries')}
+CATEGORIES=['Finance','Prayer','Fasting','Bible','Verses','Ministry','Messages','Books','Gratitude','Trips']
+KINDS={'Finance':['Tithes','Offerings','Bussing','Honour'],'Prayer':['Prayer session'],'Fasting':['Full fast','Water fast','Daniel fast','Partial fast'],'Bible':['Bible reading'],'Verses':['Memorised','Reviewing','Meditating'],'Ministry':['Leader','Soul won','Fellowship'],'Messages':['Message listened'],'Books':['Book reading'],'Gratitude':['Answered prayer','Daily gratitude','Testimony','Blessing'],'Trips':['Mission trip','Conference','Camp / retreat','Church visit','Personal travel']}
+METRICS={'Finance':('amount','R'),'Prayer':('hours','hours'),'Fasting':('hours','hours'),'Bible':('chapters','chapters'),'Verses':('count','verses'),'Ministry':('count','entries'),'Messages':('count','messages'),'Books':('count','books'),'Gratitude':('count','entries'),'Trips':('count','trips')}
 SECTION_VERSES = {
     'Finance': (
         'Upon the first day of the week let every one of you lay by him in store, as God hath prospered him, that there be no gatherings when I come.',
@@ -691,6 +712,11 @@ SECTION_VERSES = {
         'In every thing give thanks: for this is the will of God in Christ Jesus concerning you.',
         'In every thing give thanks',
         '1 THESSALONIANS 5:18 · KJV',
+    ),
+    'Trips': (
+        'The LORD shall preserve thy going out and thy coming in from this time forth, and even for evermore.',
+        'preserve thy going out and thy coming in',
+        'PSALM 121:8 · KJV',
     ),
 }
 
@@ -742,6 +768,29 @@ def compute_streak(user_id, category=None, min_per_day=1):
         cur -= timedelta(days=1)
     return streak
 
+def build_target_progress(targets_rows, actual_map):
+    items = []
+    by_cat = {}
+    for t in targets_rows:
+        done = actual_map.get(t.category, 0)
+        pct = min(100, int(round((done / t.value) * 100))) if t.value else 0
+        raw_pct = int(round((done / t.value) * 100)) if t.value else 0
+        rem = max(0, t.value - done) if t.value else 0
+        entry = {
+            'id': t.id,
+            'category': t.category,
+            'metric': t.metric,
+            'value': t.value,
+            'done': done,
+            'pct': pct,
+            'raw_pct': raw_pct,
+            'remaining': rem,
+            'met': bool(t.value and done >= t.value),
+        }
+        items.append(entry)
+        by_cat[t.category] = entry
+    return items, by_cat
+
 @app.route('/')
 @login_required
 def home():
@@ -750,6 +799,10 @@ def home():
     period=request.args.get('period', default_period); year=int(request.args.get('year',date.today().year)); month=int(request.args.get('month',date.today().month))
     rows=records_for(period,year,month)
     t = totals(rows)
+    month_totals = t if period == 'month' else totals(records_for('month', year, month))
+    ts_rows = (Target.query.filter_by(user_id=current_user.id, month=month, year=year)
+               .order_by(Target.category.asc()).all())
+    month_targets, targets_by_cat = build_target_progress(ts_rows, month_totals)
     finance_usd = t['Finance'] * usd_rate_for(current_user, s.currency if s else 'R')
     today_verses_count = Record.query.filter_by(user_id=current_user.id, category='Verses', date=date.today()).count()
     streaks = {
@@ -759,7 +812,8 @@ def home():
         'verses': compute_streak(current_user.id, 'Verses', min_per_day=2),
     }
     just_logged_in = bool(session.pop('show_login_intro', False))
-    return render_template('home.html',totals=t,finance_usd=finance_usd,today_verses_count=today_verses_count,streaks=streaks,just_logged_in=just_logged_in,period=period,year=year,month=month,categories=CATEGORIES)
+    month_name = date(year, month, 1).strftime('%B')
+    return render_template('home.html',totals=t,finance_usd=finance_usd,today_verses_count=today_verses_count,streaks=streaks,just_logged_in=just_logged_in,period=period,year=year,month=month,month_name=month_name,categories=CATEGORIES,month_targets=month_targets,targets_by_cat=targets_by_cat)
 
 @app.route('/login',methods=['GET','POST'])
 def login():
@@ -1264,6 +1318,7 @@ def import_data():
         building = str(item.get('building') or '').strip()[:120]
         description = str(item.get('description') or '').strip()
         notes = str(item.get('notes') or '').strip()
+        learnings = str(item.get('learnings') or '').strip()
         amount = float(item['amount']) if item.get('amount') not in (None, '') else None
         hours = float(item['hours']) if item.get('hours') not in (None, '') else None
         chapters = int(item['chapters']) if item.get('chapters') not in (None, '') else None
@@ -1274,7 +1329,7 @@ def import_data():
         db.session.add(Record(
             user_id=current_user.id, category=cat, kind=kind, date=rec_date,
             title=title, person=person, author=author, building=building,
-            description=description, notes=notes, amount=amount, hours=hours, chapters=chapters,
+            description=description, notes=notes, learnings=learnings, amount=amount, hours=hours, chapters=chapters,
         ))
         imported_records += 1
 
@@ -1339,6 +1394,7 @@ def export_data():
                     'building': r.building,
                     'description': r.description,
                     'notes': r.notes,
+                    'learnings': r.learnings,
                     'amount': r.amount,
                     'hours': r.hours,
                     'chapters': r.chapters,
@@ -1364,11 +1420,12 @@ def export_data():
 
     buf = io.StringIO()
     writer = csv.writer(buf)
-    writer.writerow(['Date', 'Category', 'Type', 'Title', 'Person', 'Author', 'Building', 'Description', 'Notes', 'Amount', 'Hours', 'Chapters'])
+    writer.writerow(['Date', 'Category', 'Type', 'Title', 'Person', 'Author', 'Building', 'Description', 'Notes', 'Things Learned / To Implement', 'Amount', 'Hours', 'Chapters'])
     for r in records:
         writer.writerow([
             r.date.isoformat(), r.category, r.kind, r.title or '', r.person or '',
             r.author or '', r.building or '', r.description or '', r.notes or '',
+            r.learnings or '',
             r.amount if r.amount is not None else '',
             r.hours if r.hours is not None else '',
             r.chapters if r.chapters is not None else '',
@@ -1450,6 +1507,13 @@ def section(category):
             }
             for v in all_v if (v.notes or '').strip()
         ]
+    month_cat_rows = rows if period == 'month' else [r for r in records_for('month', year, month) if r.category == category]
+    month_cat_totals = totals(month_cat_rows)
+    sec_target_row = Target.query.filter_by(user_id=current_user.id, category=category, month=month, year=year).first()
+    section_target = None
+    if sec_target_row:
+        _, sec_map = build_target_progress([sec_target_row], month_cat_totals)
+        section_target = sec_map.get(category)
     return render_template(
         'section.html',
         category=category,
@@ -1468,13 +1532,14 @@ def section(category):
         category_streak=category_streak,
         verse_deck=verse_deck,
         section_verse=render_section_verse(category),
+        section_target=section_target,
     )
 
 @app.route('/add/<category>',methods=['POST'])
 @login_required
 def add(category):
     if category not in CATEGORIES: return redirect(url_for('home'))
-    f=request.form; r=Record(user_id=current_user.id,category=category,kind=f.get('kind',''),title=f.get('title','').strip(),person=f.get('person','').strip(),author=f.get('author','').strip(),description=f.get('description','').strip(),notes=f.get('notes','').strip(),building=f.get('building','').strip(),date=date.fromisoformat(f.get('date') or date.today().isoformat()))
+    f=request.form; r=Record(user_id=current_user.id,category=category,kind=f.get('kind',''),title=f.get('title','').strip(),person=f.get('person','').strip(),author=f.get('author','').strip(),description=f.get('description','').strip(),notes=f.get('notes','').strip(),learnings=f.get('learnings','').strip(),building=f.get('building','').strip(),date=date.fromisoformat(f.get('date') or date.today().isoformat()))
     if category == 'Verses':
         r.author = 'KJV'
     if category == 'Fasting':
@@ -1509,7 +1574,7 @@ def edit_record(rid):
             r.date = date.fromisoformat(f.get('date'))
         except ValueError:
             pass
-    for attr in ('title', 'person', 'author', 'description', 'notes', 'building'):
+    for attr in ('title', 'person', 'author', 'description', 'notes', 'learnings', 'building'):
         if attr in f:
             setattr(r, attr, f.get(attr, '').strip())
     if r.category == 'Verses':
@@ -1554,10 +1619,21 @@ def delete(rid):
 def targets():
     today = date.today()
     if request.method == 'POST':
-        category = request.form['category']
-        metric = request.form['metric']
+        action = request.form.get('action', 'save')
         month = int(request.form.get('month', today.month))
         year = int(request.form.get('year', today.year))
+        if action == 'delete':
+            tid = request.form.get('target_id', type=int)
+            t_row = Target.query.filter_by(id=tid, user_id=current_user.id).first()
+            if t_row:
+                db.session.delete(t_row)
+                db.session.commit()
+                sync_push(current_user)
+                flash('Monthly target removed.', 'success')
+            return redirect(url_for('targets', month=month, year=year))
+
+        category = request.form['category']
+        metric = request.form['metric']
         value = float(request.form['value'])
 
         # A user has one target per category per month/year. Update it instead
@@ -1583,6 +1659,9 @@ def targets():
     year = int(request.args.get('year', today.year))
     month = min(12, max(1, month))
     year = min(today.year + 5, max(2000, year))
+    selected_category = request.args.get('category', '').strip()
+    if selected_category not in CATEGORIES:
+        selected_category = CATEGORIES[0]
     ts = (Target.query.filter_by(user_id=current_user.id, month=month, year=year)
           .order_by(Target.category.asc()).all())
     s = get_user_settings(current_user)
@@ -1609,7 +1688,8 @@ def targets():
     actual = totals(records_for('month', year=year, month=month))
     return render_template('targets.html', targets=ts, actual=actual,
                            categories=CATEGORIES, today=today,
-                           selected_month=month, selected_year=year)
+                           selected_month=month, selected_year=year,
+                           selected_category=selected_category)
 
 @app.route('/insights')
 @login_required

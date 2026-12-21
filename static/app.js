@@ -135,19 +135,36 @@ function togglePassword(btn){
   btn.setAttribute('aria-label',showing?'Hide password':'Show password');
   btn.setAttribute('aria-pressed',String(showing));
 }
+function setMetric(){
+  const catEl=document.getElementById('targetCategory');
+  const metEl=document.getElementById('targetMetric');
+  if(!catEl||!metEl)return;
+  const map={Finance:'amount',Prayer:'hours',Fasting:'hours',Bible:'chapters'};
+  metEl.value=map[catEl.value]||'count';
+}
+setMetric();
 function openNotesModal(btn){
   const modal=document.getElementById('notesModal');
   if(!modal||!btn)return;
   const title=document.getElementById('notesModalTitle');
   const meta=document.getElementById('notesModalMeta');
   const body=document.getElementById('notesModalBody');
+  const learningsWrap=document.getElementById('notesModalLearningsWrap');
+  const learningsEl=document.getElementById('notesModalLearnings');
   const foot=document.getElementById('notesModalFoot');
   const pbtn=document.getElementById('notesPracticeBtn');
   if(title)title.textContent=btn.getAttribute('data-note-title')||'Notes';
   if(meta)meta.textContent=btn.getAttribute('data-note-meta')||'';
+  const noteText=(btn.getAttribute('data-note-body')||'').trim();
+  const learningsText=(btn.getAttribute('data-note-learnings')||'').trim();
   if(body){
-    body.textContent=btn.getAttribute('data-note-body')||'';
+    body.textContent=noteText;
+    body.hidden=!noteText;
     body.classList.remove('verse-blurred');
+  }
+  if(learningsWrap&&learningsEl){
+    learningsEl.textContent=learningsText;
+    learningsWrap.hidden=!learningsText;
   }
   const canPractice=btn.getAttribute('data-note-practice')==='true';
   if(foot)foot.hidden=!canPractice;
@@ -198,6 +215,7 @@ function openEditModal(btn){
   setVal('editBuilding','data-building');
   setVal('editDescription','data-description');
   setVal('editNotes','data-notes');
+  setVal('editLearnings','data-learnings');
   setVal('editAmount','data-amount');
   setVal('editHours','data-hours');
   setVal('editChapters','data-chapters');
@@ -335,7 +353,7 @@ function prefetchLink(a){
     fetch(key,{credentials:'same-origin',headers:{'Accept':'text/html'}}).catch(()=>{});
   }catch(e){}
 }
-document.querySelectorAll('.sidebar a, .stat-card, .settings-tab, .footer-links a').forEach(a=>{
+document.querySelectorAll('.sidebar a, .stat-card, .settings-tab, .footer-links a, .topbar-targets-btn, .overview-target-card').forEach(a=>{
   a.addEventListener('pointerenter',()=>prefetchLink(a),{passive:true});
   a.addEventListener('touchstart',()=>prefetchLink(a),{passive:true});
   a.addEventListener('click',e=>{

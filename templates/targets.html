@@ -1,9 +1,12 @@
 {% extends 'base.html' %}
 {% block content %}
 <div class="page-head">
-  <p class="eyebrow">REFLECTION / GOALS</p>
-  <h1>Monthly targets</h1>
-  <p class="muted">Set intentions and see your progress throughout the month.</p>
+  <div>
+    <a class="back-link" href="{{ url_for('home') }}">← Overview</a>
+    <p class="eyebrow">REFLECTION / GOALS</p>
+    <h1>Monthly targets</h1>
+    <p class="muted">Set intentions and see your progress throughout the month.</p>
+  </div>
 </div>
 <section class="panel target-period-panel">
   <form method="get" class="target-period-form">
@@ -22,7 +25,7 @@
     <p class="muted small">Targets are saved separately for each month.</p>
     <form method="post" class="record-form">
       <label>Area
-        <select name="category" id="targetCategory" onchange="setMetric()">{% for c in categories %}<option>{{c}}</option>{% endfor %}</select>
+        <select name="category" id="targetCategory" onchange="setMetric()">{% for c in categories %}<option value="{{c}}" {% if c == selected_category %}selected{% endif %}>{{ c|cat_label }}</option>{% endfor %}</select>
       </label>
       <label>Target metric
         <select name="metric" id="targetMetric">
@@ -41,9 +44,22 @@
     {% for t in targets %}
       {% set done=actual[t.category] %}
       {% set pct=(done/t.value*100)|round|int if t.value else 0 %}
+      {% set capped=[pct,100]|min %}
       <div class="progress-item">
-        <div class="progress-label"><b>{{t.category}}</b><span>{% if t.category == 'Finance' and user_settings.privacy_mode %}•••• / ••••{% else %}{{'{:g}'.format(done)}} / {{'{:g}'.format(t.value)}}{% endif %} · {{[pct,100]|min}}%</span></div>
-        <div class="progress-track"><div style="width:{{[pct,100]|min}}%"></div></div>
+        <div class="progress-label">
+          <a class="progress-cat-link" href="{{ url_for('section', category=t.category, period='month', year=selected_year, month=selected_month) }}"><b>{{ t.category|cat_label }}</b></a>
+          <div class="progress-label-right">
+            <span>{% if t.category == 'Finance' and user_settings.privacy_mode %}•••• / ••••{% else %}{{'{:g}'.format(done)}} / {{'{:g}'.format(t.value)}}{% endif %} · {{ '✓ ' if pct >= 100 }}{{ capped }}%</span>
+            <form method="post" class="target-delete-form" onsubmit="return confirm('Remove this monthly target?');">
+              <input type="hidden" name="action" value="delete">
+              <input type="hidden" name="target_id" value="{{ t.id }}">
+              <input type="hidden" name="month" value="{{ selected_month }}">
+              <input type="hidden" name="year" value="{{ selected_year }}">
+              <button type="submit" class="target-delete-btn" title="Remove target" aria-label="Remove {{ t.category|cat_label }} target">×</button>
+            </form>
+          </div>
+        </div>
+        <div class="progress-track"><div style="width:{{ capped }}%"></div></div>
       </div>
     {% else %}
       <div class="empty"><span>◎</span><b>No targets set for this month</b><p>Set a target to start tracking your progress.</p></div>

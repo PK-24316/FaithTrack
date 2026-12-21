@@ -23,7 +23,7 @@
   {% for c in categories %}
     <section class="panel chart-panel">
       <div class="panel-head">
-        <h2>{{ 'Memorised verses' if c == 'Verses' else c }}</h2>
+        <h2>{{ c|cat_label }}</h2>
         <span class="muted small">{% if c == 'Fasting' %}Monthly totals ({{ user_settings.fasting_unit or 'hours' }}){% else %}Monthly totals{% endif %}</span>
       </div>
       <canvas id="chart-{{loop.index}}" height="150"></canvas>
