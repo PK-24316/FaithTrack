@@ -44,12 +44,12 @@
 <section class="panel section-target-banner {{ 'goal-met' if section_target.met }}">
   <div class="daily-goal-head">
     <div>
-      <b>◎ Monthly target ({{ month_names[month-1] }} {{ year }}): {% if category == 'Finance' and user_settings.privacy_mode %}•••• / ••••{% else %}{{'{:g}'.format(section_target.done)}} / {{'{:g}'.format(section_target.value)}}{% if section_target.metric == 'hours' %} hrs{% elif section_target.metric == 'chapters' %} chapters{% elif section_target.metric == 'amount' %} {{ user_settings.currency }}{% endif %}{% endif %}</b>
-      <p class="muted small">{% if section_target.met %}✓ Monthly target reached!{% elif category == 'Finance' and user_settings.privacy_mode %}Target in progress for {{ month_names[month-1] }}.{% else %}{{'{:g}'.format(section_target.remaining)}} remaining to reach your {{ month_names[month-1] }} target.{% endif %}</p>
+      <b>◎ {{ 'Yearly target (' ~ year ~ ')' if period == 'year' else 'Monthly target (' ~ month_names[month-1] ~ ' ' ~ year ~ ')' }}: {% if category == 'Finance' and user_settings.privacy_mode %}•••• / ••••{% else %}{{'{:g}'.format(section_target.done)}} / {{'{:g}'.format(section_target.value)}}{% if section_target.metric == 'hours' %} hrs{% elif section_target.metric == 'chapters' %} chapters{% elif section_target.metric == 'amount' %} {{ user_settings.currency }}{% endif %}{% endif %}</b>
+      <p class="muted small">{% if section_target.met %}✓ {{ 'Yearly' if period == 'year' else 'Monthly' }} target reached!{% elif category == 'Finance' and user_settings.privacy_mode %}Target in progress.{% else %}{{'{:g}'.format(section_target.remaining)}} remaining to reach your {{ year if period == 'year' else month_names[month-1] }} target.{% endif %}{% if period == 'month' and section_year_target %} · <b>{{ year }} yearly goal: {{ section_year_target.pct }}%</b>{% endif %}</p>
     </div>
     <div class="daily-goal-actions">
       <span class="daily-goal-badge">{{ section_target.pct }}%</span>
-      <a class="btn secondary btn-sm" href="{{ url_for('targets', month=month, year=year, category=category) }}">Edit target</a>
+      <a class="btn secondary btn-sm" href="{{ url_for('targets', scope='year' if period == 'year' else 'month', month=month, year=year, category=category) }}">{{ 'Edit yearly target' if period == 'year' else 'Edit target' }}</a>
     </div>
   </div>
   <div class="progress-track"><div style="width: {{ section_target.pct }}%"></div></div>
@@ -57,8 +57,8 @@
 {% else %}
 <section class="panel section-target-empty">
   <div class="daily-goal-head">
-    <p class="muted small">◎ No monthly target set for <b>{{ category|cat_label }}</b> in {{ month_names[month-1] }} {{ year }}.</p>
-    <a class="btn secondary btn-sm" href="{{ url_for('targets', month=month, year=year, category=category) }}">＋ Set monthly target</a>
+    <p class="muted small">◎ No {{ 'yearly' if period == 'year' else 'monthly' }} target set for <b>{{ category|cat_label }}</b> in {{ year if period == 'year' else month_names[month-1] ~ ' ' ~ year }}.{% if period == 'month' and section_year_target %} · <b>{{ year }} yearly goal: {{ section_year_target.pct }}%</b>{% endif %}</p>
+    <a class="btn secondary btn-sm" href="{{ url_for('targets', scope='year' if period == 'year' else 'month', month=month, year=year, category=category) }}">{{ '＋ Set yearly target' if period == 'year' else '＋ Set monthly target' }}</a>
   </div>
 </section>
 {% endif %}

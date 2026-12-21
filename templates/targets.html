@@ -1,32 +1,44 @@
 {% extends 'base.html' %}
 {% block content %}
+{% set month_names = ['January','February','March','April','May','June','July','August','September','October','November','December'] %}
 <div class="page-head">
   <div>
     <a class="back-link" href="{{ url_for('home') }}">← Overview</a>
     <p class="eyebrow">REFLECTION / GOALS</p>
-    <h1>Monthly targets</h1>
-    <p class="muted">Set intentions and see your progress throughout the month.</p>
+    <h1>{{ 'Yearly targets' if scope == 'year' else 'Monthly targets' }}</h1>
+    <p class="muted">{{ 'Set big-picture goals for the full year and track your year-to-date progress.' if scope == 'year' else 'Set intentions and see your progress throughout the month.' }}</p>
   </div>
-  {% if target_history.overall_streak > 0 %}
+  {% if scope == 'month' and target_history.overall_streak > 0 %}
     <div class="streak-pill" title="Consecutive months reaching at least one target">✦ {{ target_history.overall_streak }}-month target streak</div>
   {% endif %}
 </div>
+
+<nav class="settings-tabs" aria-label="Target period scope">
+  <a class="settings-tab {{ 'active' if scope == 'month' }}" href="{{ url_for('targets', scope='month', month=selected_month, year=selected_year, category=selected_category) }}">◎ Monthly targets ({{ monthly_count }})</a>
+  <a class="settings-tab {{ 'active' if scope == 'year' }}" href="{{ url_for('targets', scope='year', month=selected_month, year=selected_year, category=selected_category) }}">✦ Yearly targets ({{ yearly_count }})</a>
+</nav>
+
 <section class="panel target-period-panel">
   <form method="get" class="target-period-form">
+    <input type="hidden" name="scope" value="{{ scope }}">
+    {% if scope == 'month' %}
     <label>Month
       <select name="month">
-        {% for n in range(1, 13) %}<option value="{{n}}" {% if n == selected_month %}selected{% endif %}>{{['January','February','March','April','May','June','July','August','September','October','November','December'][n-1]}}</option>{% endfor %}
+        {% for n in range(1, 13) %}<option value="{{n}}" {% if n == selected_month %}selected{% endif %}>{{ month_names[n-1] }}</option>{% endfor %}
       </select>
     </label>
+    {% endif %}
     <label>Year <input type="number" name="year" min="2000" max="{{today.year + 5}}" value="{{selected_year}}"></label>
-    <button class="btn primary" type="submit">View month</button>
+    <button class="btn primary" type="submit">{{ 'View year' if scope == 'year' else 'View month' }}</button>
   </form>
 </section>
+
 <div class="two-col targets-layout">
   <section class="panel">
-    <h2>Set a target</h2>
-    <p class="muted small">Targets are saved separately for each month.</p>
+    <h2>{{ 'Set a yearly target' if scope == 'year' else 'Set a monthly target' }}</h2>
+    <p class="muted small">{{ 'Yearly targets are saved per calendar year and measured against your full-year records.' if scope == 'year' else 'Monthly targets are saved separately for each month.' }}</p>
     <form method="post" class="record-form">
+      <input type="hidden" name="scope" value="{{ scope }}">
       <label>Area
         <select name="category" id="targetCategory" onchange="setMetric()">{% for c in categories %}<option value="{{c}}" {% if c == selected_category %}selected{% endif %}>{{ c|cat_label }}</option>{% endfor %}</select>
       </label>
@@ -35,30 +47,31 @@
           <option value="amount">Amount ({{user_settings.currency}})</option><option value="hours">Hours</option><option value="chapters">Chapters</option><option value="count">Number of entries</option>
         </select>
       </label>
-      <label>Monthly target <input name="value" type="number" min="0.01" step="0.01" required placeholder="e.g. 20"></label>
+      <label>{{ 'Yearly target' if scope == 'year' else 'Monthly target' }} <input name="value" type="number" min="0.01" step="0.01" required placeholder="{{ 'e.g. 240' if scope == 'year' else 'e.g. 20' }}"></label>
       <input type="hidden" name="month" value="{{selected_month}}">
       <input type="hidden" name="year" value="{{selected_year}}">
-      <button class="btn primary full" type="submit">Save target</button>
+      <button class="btn primary full" type="submit">{{ 'Save yearly target' if scope == 'year' else 'Save monthly target' }}</button>
     </form>
   </section>
   <section class="panel">
     <h2>Your progress</h2>
-    <p class="muted small">{{['January','February','March','April','May','June','July','August','September','October','November','December'][selected_month-1]}} {{selected_year}} · based on your saved records</p>
+    <p class="muted small">{% if scope == 'year' %}{{ selected_year }} (Year to date){% else %}{{ month_names[selected_month-1] }} {{ selected_year }}{% endif %} · based on your saved records</p>
     {% for t in targets %}
       {% set done=actual[t.category] %}
       {% set pct=(done/t.value*100)|round|int if t.value else 0 %}
       {% set capped=[pct,100]|min %}
-      {% set cat_streak = target_history.category_streaks.get(t.category, 0) %}
+      {% set cat_streak = target_history.category_streaks.get(t.category, 0) if scope == 'month' else 0 %}
       <div class="progress-item">
         <div class="progress-label">
           <div class="progress-cat-wrap">
-            <a class="progress-cat-link" href="{{ url_for('section', category=t.category, period='month', year=selected_year, month=selected_month) }}"><b>{{ t.category|cat_label }}</b></a>
+            <a class="progress-cat-link" href="{{ url_for('section', category=t.category, period='year' if scope == 'year' else 'month', year=selected_year, month=selected_month) }}"><b>{{ t.category|cat_label }}</b></a>
             {% if cat_streak >= 2 %}<span class="cat-streak-badge" title="Consecutive months hitting this target">✦ {{ cat_streak }} mo</span>{% endif %}
           </div>
           <div class="progress-label-right">
             <span>{% if t.category == 'Finance' and user_settings.privacy_mode %}•••• / ••••{% else %}{{'{:g}'.format(done)}} / {{'{:g}'.format(t.value)}}{% endif %} · {{ '✓ ' if pct >= 100 }}{{ capped }}%</span>
-            <form method="post" class="target-delete-form" onsubmit="return confirm('Remove this monthly target?');">
+            <form method="post" class="target-delete-form" onsubmit="return confirm('Remove this target?');">
               <input type="hidden" name="action" value="delete">
+              <input type="hidden" name="scope" value="{{ scope }}">
               <input type="hidden" name="target_id" value="{{ t.id }}">
               <input type="hidden" name="month" value="{{ selected_month }}">
               <input type="hidden" name="year" value="{{ selected_year }}">
@@ -69,22 +82,26 @@
         <div class="progress-track"><div style="width:{{ capped }}%"></div></div>
       </div>
     {% else %}
-      <div class="empty"><span>◎</span><b>No targets set for this month</b><p>Set a target to start tracking your progress.</p></div>
+      <div class="empty">
+        <span>◎</span>
+        <b>{{ 'No yearly targets set for ' ~ selected_year if scope == 'year' else 'No monthly targets set for this month' }}</b>
+        <p>{{ 'Set a yearly target to track your progress across ' ~ selected_year ~ '.' if scope == 'year' else 'Set a target to start tracking your monthly progress.' }}</p>
+      </div>
     {% endfor %}
   </section>
 </div>
 
-{% if target_history.history %}
+{% if scope == 'month' and target_history.history %}
 <section class="panel target-history-panel">
   <div class="panel-head">
     <div>
-      <h2>Target history</h2>
+      <h2>Monthly target history</h2>
       <p class="muted small">Last 6 months · click any month to view or edit its targets</p>
     </div>
   </div>
   <div class="target-history-grid">
     {% for h in target_history.history %}
-      <a class="target-history-card {{ 'is-current' if h.year == selected_year and h.month == selected_month }}" href="{{ url_for('targets', month=h.month, year=h.year) }}">
+      <a class="target-history-card {{ 'is-current' if h.year == selected_year and h.month == selected_month }}" href="{{ url_for('targets', scope='month', month=h.month, year=h.year) }}">
         <div class="overview-target-top">
           <b>{{ h.label }}</b>
           <span class="overview-target-pct {{ 'is-met' if h.total > 0 and h.met == h.total }}">{% if h.total > 0 %}{{ h.met }}/{{ h.total }} met{% else %}No targets{% endif %}</span>

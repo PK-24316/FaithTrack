@@ -883,7 +883,7 @@ def build_target_progress(targets_rows, actual_map):
     return items, by_cat
 
 def compute_target_history(user_id, ref_year, ref_month, months_back=6):
-    all_targets = Target.query.filter_by(user_id=user_id).all()
+    all_targets = Target.query.filter(Target.user_id == user_id, Target.month > 0).all()
     if not all_targets:
         return {'history': [], 'overall_streak': 0, 'category_streaks': {}}
     by_ym = {}
@@ -973,9 +973,15 @@ def home():
     rows=records_for(period,year,month)
     t = totals(rows)
     month_totals = t if period == 'month' else totals(records_for('month', year, month))
-    ts_rows = (Target.query.filter_by(user_id=current_user.id, month=month, year=year)
-               .order_by(Target.category.asc()).all())
-    month_targets, targets_by_cat = build_target_progress(ts_rows, month_totals)
+    year_totals = t if period == 'year' else totals(records_for('year', year))
+    ts_month_rows = (Target.query.filter_by(user_id=current_user.id, month=month, year=year)
+                     .order_by(Target.category.asc()).all())
+    ts_year_rows = (Target.query.filter_by(user_id=current_user.id, month=0, year=year)
+                    .order_by(Target.category.asc()).all())
+    month_targets, month_targets_by_cat = build_target_progress(ts_month_rows, month_totals)
+    year_targets, year_targets_by_cat = build_target_progress(ts_year_rows, year_totals)
+    active_targets = year_targets if period == 'year' else month_targets
+    targets_by_cat = year_targets_by_cat if period == 'year' else month_targets_by_cat
     finance_usd = t['Finance'] * usd_rate_for(current_user, s.currency if s else 'R')
     today_verses_count = Record.query.filter_by(user_id=current_user.id, category='Verses', date=date.today()).count()
     streaks = {
@@ -986,7 +992,7 @@ def home():
     }
     just_logged_in = bool(session.pop('show_login_intro', False))
     month_name = date(year, month, 1).strftime('%B')
-    return render_template('home.html',totals=t,finance_usd=finance_usd,today_verses_count=today_verses_count,streaks=streaks,just_logged_in=just_logged_in,period=period,year=year,month=month,month_name=month_name,categories=CATEGORIES,month_targets=month_targets,targets_by_cat=targets_by_cat)
+    return render_template('home.html',totals=t,finance_usd=finance_usd,today_verses_count=today_verses_count,streaks=streaks,just_logged_in=just_logged_in,period=period,year=year,month=month,month_name=month_name,categories=CATEGORIES,month_targets=month_targets,year_targets=year_targets,active_targets=active_targets,targets_by_cat=targets_by_cat)
 
 @app.route('/login',methods=['GET','POST'])
 def login():
@@ -1524,7 +1530,7 @@ def import_data():
             val = float(item['value'])
         except (KeyError, TypeError, ValueError):
             continue
-        if not (1 <= mo <= 12 and 2000 <= yr <= date.today().year + 10 and val > 0):
+        if not (0 <= mo <= 12 and 2000 <= yr <= date.today().year + 10 and val > 0):
             continue
         metric = str(item.get('metric') or METRICS[cat][0])[:30]
         existing_t = Target.query.filter_by(user_id=current_user.id, category=cat, month=mo, year=yr).first()
@@ -1689,12 +1695,14 @@ def section(category):
             for v in all_v if (v.notes or '').strip()
         ]
     month_cat_rows = rows if period == 'month' else [r for r in records_for('month', year, month) if r.category == category]
+    year_cat_rows = rows if period == 'year' else [r for r in records_for('year', year) if r.category == category]
     month_cat_totals = totals(month_cat_rows)
-    sec_target_row = Target.query.filter_by(user_id=current_user.id, category=category, month=month, year=year).first()
-    section_target = None
-    if sec_target_row:
-        _, sec_map = build_target_progress([sec_target_row], month_cat_totals)
-        section_target = sec_map.get(category)
+    year_cat_totals = totals(year_cat_rows)
+    sec_month_row = Target.query.filter_by(user_id=current_user.id, category=category, month=month, year=year).first()
+    sec_year_row = Target.query.filter_by(user_id=current_user.id, category=category, month=0, year=year).first()
+    section_month_target = build_target_progress([sec_month_row], month_cat_totals)[1].get(category) if sec_month_row else None
+    section_year_target = build_target_progress([sec_year_row], year_cat_totals)[1].get(category) if sec_year_row else None
+    section_target = section_year_target if period == 'year' else section_month_target
     completed_bible_books = set()
     if category == 'Bible':
         completed_bible_books = {
@@ -1719,6 +1727,8 @@ def section(category):
         verse_deck=verse_deck,
         section_verse=render_section_verse(category),
         section_target=section_target,
+        section_month_target=section_month_target,
+        section_year_target=section_year_target,
         bible_books_ot=BIBLE_BOOKS_OT,
         bible_books_nt=BIBLE_BOOKS_NT,
         completed_bible_books=completed_bible_books,
@@ -1820,8 +1830,13 @@ def targets():
     today = date.today()
     if request.method == 'POST':
         action = request.form.get('action', 'save')
+        scope = request.form.get('scope', 'month')
+        if scope not in ('month', 'year'):
+            scope = 'month'
         month = int(request.form.get('month', today.month))
         year = int(request.form.get('year', today.year))
+        target_month = 0 if scope == 'year' else min(12, max(1, month))
+
         if action == 'delete':
             tid = request.form.get('target_id', type=int)
             t_row = Target.query.filter_by(id=tid, user_id=current_user.id).first()
@@ -1829,17 +1844,16 @@ def targets():
                 db.session.delete(t_row)
                 db.session.commit()
                 sync_push(current_user)
-                flash('Monthly target removed.', 'success')
-            return redirect(url_for('targets', month=month, year=year))
+                flash('Yearly target removed.' if scope == 'year' else 'Monthly target removed.', 'success')
+            return redirect(url_for('targets', scope=scope, month=month, year=year))
 
         category = request.form['category']
         metric = request.form['metric']
         value = float(request.form['value'])
 
-        # A user has one target per category per month/year. Update it instead
-        # of creating another row; clean up any duplicates created previously.
+        # One target per category per month/year (month=0 for yearly targets).
         matches = (Target.query.filter_by(user_id=current_user.id,
-                    category=category, month=month, year=year)
+                    category=category, month=target_month, year=year)
                     .order_by(Target.id.asc()).all())
         if matches:
             target = matches[0]
@@ -1849,12 +1863,15 @@ def targets():
                 db.session.delete(duplicate)
         else:
             db.session.add(Target(user_id=current_user.id, category=category,
-                                  metric=metric, value=value, month=month, year=year))
+                                  metric=metric, value=value, month=target_month, year=year))
         db.session.commit()
         sync_push(current_user)
-        flash('Monthly target saved.', 'success')
-        return redirect(url_for('targets', month=month, year=year))
+        flash('Yearly target saved.' if scope == 'year' else 'Monthly target saved.', 'success')
+        return redirect(url_for('targets', scope=scope, month=month, year=year))
 
+    scope = request.args.get('scope', 'month')
+    if scope not in ('month', 'year'):
+        scope = 'month'
     month = int(request.args.get('month', today.month))
     year = int(request.args.get('year', today.year))
     month = min(12, max(1, month))
@@ -1862,12 +1879,17 @@ def targets():
     selected_category = request.args.get('category', '').strip()
     if selected_category not in CATEGORIES:
         selected_category = CATEGORIES[0]
-    ts = (Target.query.filter_by(user_id=current_user.id, month=month, year=year)
-          .order_by(Target.category.asc()).all())
+
+    monthly_ts = (Target.query.filter_by(user_id=current_user.id, month=month, year=year)
+                  .order_by(Target.category.asc()).all())
+    yearly_ts = (Target.query.filter_by(user_id=current_user.id, month=0, year=year)
+                 .order_by(Target.category.asc()).all())
+
     s = get_user_settings(current_user)
-    if not ts and s and s.auto_copy_targets:
+    if scope == 'month' and not monthly_ts and s and s.auto_copy_targets:
         prior = (Target.query.filter(
                     Target.user_id == current_user.id,
+                    Target.month > 0,
                     db.or_(Target.year < year, db.and_(Target.year == year, Target.month < month))
                  )
                  .order_by(Target.year.desc(), Target.month.desc()).first())
@@ -1881,14 +1903,19 @@ def targets():
                     value=pt.value, month=month, year=year
                 ))
             db.session.commit()
-            ts = (Target.query.filter_by(user_id=current_user.id, month=month, year=year)
-                  .order_by(Target.category.asc()).all())
+            monthly_ts = (Target.query.filter_by(user_id=current_user.id, month=month, year=year)
+                          .order_by(Target.category.asc()).all())
             prior_label = date(prior.year, prior.month, 1).strftime('%B %Y')
             flash(f'Auto-copied monthly targets from {prior_label}.', 'success')
-    actual = totals(records_for('month', year=year, month=month))
+
+    ts = yearly_ts if scope == 'year' else monthly_ts
+    actual = totals(records_for('year' if scope == 'year' else 'month', year=year, month=month))
     target_history = compute_target_history(current_user.id, year, month)
     return render_template('targets.html', targets=ts, actual=actual,
                            categories=CATEGORIES, today=today,
+                           scope=scope,
+                           monthly_count=len(monthly_ts),
+                           yearly_count=len(yearly_ts),
                            selected_month=month, selected_year=year,
                            selected_category=selected_category,
                            target_history=target_history)
@@ -2057,16 +2084,18 @@ def review():
         targets_met = sum(1 for x in target_items if x['met'])
         targets_total = len(target_items)
     else:
-        target_items = []
-        targets_met = 0
-        targets_total = 0
-        for m in range(1, 13):
-            m_ts = Target.query.filter_by(user_id=current_user.id, month=m, year=year).all()
-            if m_ts:
-                m_act = totals([r for r in rows if r.date.month == m])
-                m_items, _ = build_target_progress(m_ts, m_act)
-                targets_total += len(m_items)
-                targets_met += sum(1 for x in m_items if x['met'])
+        yr_ts = Target.query.filter_by(user_id=current_user.id, month=0, year=year).order_by(Target.category.asc()).all()
+        target_items, _ = build_target_progress(yr_ts, t)
+        targets_met = sum(1 for x in target_items if x['met'])
+        targets_total = len(target_items)
+        if not target_items:
+            for m in range(1, 13):
+                m_ts = Target.query.filter_by(user_id=current_user.id, month=m, year=year).all()
+                if m_ts:
+                    m_act = totals([r for r in rows if r.date.month == m])
+                    m_items, _ = build_target_progress(m_ts, m_act)
+                    targets_total += len(m_items)
+                    targets_met += sum(1 for x in m_items if x['met'])
 
     target_history = compute_target_history(current_user.id, year, month)
     streaks = {

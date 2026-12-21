@@ -29,24 +29,29 @@
   <div class="streak-chip"><span class="streak-icon">❝</span><div><b>{{streaks.verses}} {{'day' if streaks.verses==1 else 'days'}}</b><small>2-verse streak</small></div></div>
 </div>
 
-<section class="panel overview-targets-panel" aria-label="Monthly targets overview">
+<section class="panel overview-targets-panel" aria-label="Targets overview">
   <div class="overview-targets-head">
     <div>
-      <p class="eyebrow">MONTHLY TARGETS · {{ month_name|upper }} {{ year }}</p>
-      <h2>Your targets at a glance</h2>
+      <p class="eyebrow">{{ 'YEARLY TARGETS · ' ~ year if period == 'year' else 'MONTHLY TARGETS · ' ~ month_name|upper ~ ' ' ~ year }}</p>
+      <h2>{{ 'Your yearly targets at a glance' if period == 'year' else 'Your monthly targets at a glance' }}</h2>
     </div>
     <div class="overview-targets-actions">
-      {% if month_targets %}
-        {% set met_count = month_targets|selectattr('met')|list|length %}
-        <span class="daily-goal-badge">{{ met_count }} / {{ month_targets|length }} reached</span>
+      {% if active_targets %}
+        {% set met_count = active_targets|selectattr('met')|list|length %}
+        <span class="daily-goal-badge">{{ met_count }} / {{ active_targets|length }} reached</span>
       {% endif %}
-      <a class="btn {{ 'secondary' if month_targets else 'primary' }} btn-sm" href="{{ url_for('targets', month=month, year=year) }}">{{ 'Manage targets →' if month_targets else '＋ Set monthly targets' }}</a>
+      {% if period == 'month' %}
+        <a class="btn secondary btn-sm" href="{{ url_for('targets', scope='year', year=year, month=month) }}">Yearly ({{ year_targets|length }})</a>
+      {% else %}
+        <a class="btn secondary btn-sm" href="{{ url_for('targets', scope='month', year=year, month=month) }}">Monthly ({{ month_targets|length }})</a>
+      {% endif %}
+      <a class="btn {{ 'secondary' if active_targets else 'primary' }} btn-sm" href="{{ url_for('targets', scope='year' if period == 'year' else 'month', month=month, year=year) }}">{{ 'Manage targets →' if active_targets else ('＋ Set yearly targets' if period == 'year' else '＋ Set monthly targets') }}</a>
     </div>
   </div>
-  {% if month_targets %}
+  {% if active_targets %}
     <div class="overview-targets-grid">
-      {% for t in month_targets %}
-        <a class="overview-target-card {{ 'is-met' if t.met }}" href="{{ url_for('section', category=t.category, period='month', year=year, month=month) }}">
+      {% for t in active_targets %}
+        <a class="overview-target-card {{ 'is-met' if t.met }}" href="{{ url_for('section', category=t.category, period=period, year=year, month=month) }}">
           <div class="overview-target-top">
             <b>{{ t.category|cat_label }}</b>
             <span class="overview-target-pct {{ 'is-met' if t.met }}">{{ '✓ ' if t.met }}{{ t.pct }}%</span>
@@ -61,7 +66,7 @@
     </div>
   {% else %}
     <div class="overview-targets-empty">
-      <p class="muted small">You haven't set any targets for {{ month_name }} {{ year }} yet. Set goals for Prayer, Bible, Finance, Trips, or any area to track your monthly progress here.</p>
+      <p class="muted small">{% if period == 'year' %}You haven't set any yearly targets for {{ year }} yet. Set annual goals for Prayer, Bible, Finance, Trips, or any area to track your full-year progress here.{% else %}You haven't set any targets for {{ month_name }} {{ year }} yet. Set goals for Prayer, Bible, Finance, Trips, or any area to track your monthly progress here.{% endif %}</p>
     </div>
   {% endif %}
 </section>
@@ -100,10 +105,10 @@
         <div class="stat-sub">{% if today_verses_count >= 2 %}✓ Today: {{today_verses_count}}/2 min{% else %}Today: {{today_verses_count}}/2 min{% endif %}</div>
       {% endif %}
       <div class="stat-label">{{ c|cat_label }}</div>
-      {% if period == 'month' and cat_target %}
+      {% if cat_target %}
         <div class="stat-target-mini {{ 'is-met' if cat_target.met }}">
           <div class="stat-target-mini-row">
-            <span>Target: {% if c == 'Finance' and user_settings.privacy_mode %}••••{% else %}{{'{:g}'.format(cat_target.value)}}{% endif %}</span>
+            <span>{{ 'Year goal' if period == 'year' else 'Target' }}: {% if c == 'Finance' and user_settings.privacy_mode %}••••{% else %}{{'{:g}'.format(cat_target.value)}}{% endif %}</span>
             <b>{{ '✓ ' if cat_target.met }}{{ cat_target.pct }}%</b>
           </div>
           <div class="progress-track mini"><div style="width:{{ cat_target.pct }}%"></div></div>

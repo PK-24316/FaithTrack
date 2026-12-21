@@ -71,9 +71,9 @@
       <li><span>Action items implemented</span><b>{{ implemented_count }} / {{ learnings_rows|length }}</b></li>
     </ul>
 
-    {% if period == 'month' and target_items %}
+    {% if target_items %}
       <div class="profile-divider" style="margin:18px 0;"></div>
-      <h2>Monthly targets</h2>
+      <h2>{{ 'Yearly targets' if period == 'year' else 'Monthly targets' }}</h2>
       {% for t in target_items %}
         <div class="progress-item" style="margin:14px 0;">
           <div class="progress-label">
