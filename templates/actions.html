@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{{ url_for('home') }}">← Overview</a>
+    <p class="eyebrow">REFLECTION / IMPLEMENTATIONS</p>
+    <h1>Action items</h1>
+    <p class="muted">Track the lessons you learned and what you committed to implement from trips, messages, and books.</p>
+  </div>
+  <span class="daily-goal-badge">{{ done_count }} / {{ total_count }} implemented</span>
+</div>
+
+<div class="actions-toolbar">
+  <nav class="settings-tabs" aria-label="Filter action items">
+    <a class="settings-tab {{ 'active' if status_filter == 'pending' }}" href="{{ url_for('actions', status='pending', category=cat_filter) }}">○ In progress ({{ pending_count }})</a>
+    <a class="settings-tab {{ 'active' if status_filter == 'implemented' }}" href="{{ url_for('actions', status='implemented', category=cat_filter) }}">✓ Implemented ({{ done_count }})</a>
+    <a class="settings-tab {{ 'active' if status_filter == 'all' }}" href="{{ url_for('actions', status='all', category=cat_filter) }}">All ({{ total_count }})</a>
+  </nav>
+  <form method="get" class="actions-cat-form">
+    <input type="hidden" name="status" value="{{ status_filter }}">
+    <select name="category" onchange="this.form.submit()" aria-label="Filter by category">
+      <option value="">All areas</option>
+      {% for c in categories %}<option value="{{ c }}" {{ 'selected' if cat_filter == c }}>{{ c|cat_label }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+
+<section class="panel">
+  {% if items %}
+    <div class="action-items-list">
+      {% for r in items %}
+        <article class="action-item-card {{ 'is-implemented' if r.implemented }}">
+          <form method="post" action="{{ url_for('toggle_implemented', rid=r.id) }}" class="action-check-form">
+            <input type="hidden" name="return_to" value="{{ request.full_path.rstrip('?') }}">
+            <button type="submit" class="action-check-btn {{ 'is-done' if r.implemented }}" title="{{ 'Mark as in progress' if r.implemented else 'Mark as implemented' }}" aria-label="{{ 'Mark as in progress' if r.implemented else 'Mark as implemented' }}">{{ '✓' if r.implemented else '' }}</button>
+          </form>
+          <div class="action-item-body">
+            <div class="action-item-meta">
+              <a class="action-cat-tag" href="{{ url_for('section', category=r.category, period='month', year=r.date.year, month=r.date.month) }}">{{ r.category|cat_label }}</a>
+              <span>{{ r.date|fmt_date }}</span>
+              {% if r.title %}<span>· <b>{{ r.title }}</b></span>{% endif %}
+              {% if r.building %}<span>· {{ r.building }}</span>{% endif %}
+              {% if r.implemented and r.implemented_at %}<span class="status-pill status-done">Implemented {{ r.implemented_at|fmt_date }}</span>{% endif %}
+            </div>
+            <p class="action-item-text">{{ r.learnings }}</p>
+            {% if r.notes %}
+              <p class="muted small" style="margin:6px 0 0;"><b>Notes:</b> {{ r.notes }}</p>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      <span>☑</span>
+      <b>{% if status_filter == 'pending' %}All caught up!{% else %}No action items here yet{% endif %}</b>
+      <p>Add "Things learned / What I will implement" under Trips, Messages, or Books and they will appear here.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

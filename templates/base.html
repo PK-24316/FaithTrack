@@ -72,6 +72,9 @@
     {% endfor %}
     <div class="side-label">REFLECTION</div>
     <a class="sidebar-targets-link {{ 'is-active' if request.endpoint == 'targets' }}" href="{{ url_for('targets') }}">◎ <span>Monthly targets</span>{% if topbar_targets.total > 0 %}<em class="nav-pill-count">{{ topbar_targets.met }}/{{ topbar_targets.total }}</em>{% endif %}</a>
+    <a class="{{ 'is-active' if request.endpoint == 'actions' }}" href="{{ url_for('actions') }}">☑ <span>Action items</span>{% if pending_actions_count > 0 %}<em class="nav-pill-count">{{ pending_actions_count }}</em>{% endif %}</a>
+    <a class="{{ 'is-active' if request.endpoint == 'review' }}" href="{{ url_for('review') }}">✦ <span>Reflection digest</span></a>
+    <a class="{{ 'is-active' if request.endpoint == 'global_search' }}" href="{{ url_for('global_search') }}">⌕ <span>Search</span></a>
     <a class="{{ 'is-active' if request.endpoint == 'insights' }}" href="{{ url_for('insights') }}">▥ <span>Graphs</span></a>
     <a class="{{ 'is-active' if request.endpoint == 'averages' }}" href="{{ url_for('averages') }}">◷ <span>Averages</span></a>
     <div class="side-bottom">
@@ -80,7 +83,7 @@
     </div>
   </aside>
   <main class="main">
-    <header class="topbar"><div class="topbar-left"><button class="sidebar-collapse-toggle" type="button" aria-label="Hide sidebar" aria-pressed="false" aria-controls="site-sidebar" onclick="toggleSidebarCollapse()">◧ <span>Hide sidebar</span></button><div class="mobile-brand">✦ FaithTrack</div></div><div class="top-right"><a class="topbar-targets-btn {{ 'is-active' if request.endpoint == 'targets' }}" href="{{ url_for('targets') }}" title="View and manage your monthly targets"><span class="targets-btn-icon" aria-hidden="true">◎</span><span>Targets</span>{% if topbar_targets.total > 0 %}<span class="targets-btn-badge">{{ topbar_targets.met }}/{{ topbar_targets.total }}</span>{% endif %}</a><a class="profile-link" href="{{ url_for('settings') }}">Settings</a><span class="muted">{{current_user.name}}</span><a class="avatar" href="{{ url_for('settings', tab='profile') }}" aria-label="Settings">{% if user_avatar_url %}<img class="avatar-img" src="{{ user_avatar_url }}" alt="{{ current_user.name }}">{% else %}{{current_user.name[:1]|upper}}{% endif %}</a></div></header>
+    <header class="topbar"><div class="topbar-left"><button class="sidebar-collapse-toggle" type="button" aria-label="Hide sidebar" aria-pressed="false" aria-controls="site-sidebar" onclick="toggleSidebarCollapse()">◧ <span>Hide sidebar</span></button><div class="mobile-brand">✦ FaithTrack</div></div><div class="top-right"><button type="button" class="topbar-quick-add-btn" onclick="openQuickAdd()" title="Quickly add a record from anywhere">＋ <span>Quick add</span></button><a class="topbar-search-btn {{ 'is-active' if request.endpoint == 'global_search' }}" href="{{ url_for('global_search') }}" title="Search all records & notes" aria-label="Search">⌕</a><a class="topbar-targets-btn {{ 'is-active' if request.endpoint == 'targets' }}" href="{{ url_for('targets') }}" title="View and manage your monthly targets"><span class="targets-btn-icon" aria-hidden="true">◎</span><span>Targets</span>{% if topbar_targets.total > 0 %}<span class="targets-btn-badge">{{ topbar_targets.met }}/{{ topbar_targets.total }}</span>{% endif %}</a><a class="profile-link" href="{{ url_for('settings') }}">Settings</a><span class="muted">{{current_user.name}}</span><a class="avatar" href="{{ url_for('settings', tab='profile') }}" aria-label="Settings">{% if user_avatar_url %}<img class="avatar-img" src="{{ user_avatar_url }}" alt="{{ current_user.name }}">{% else %}{{current_user.name[:1]|upper}}{% endif %}</a></div></header>
     <div class="content">
       {% with messages=get_flashed_messages(with_categories=true) %}{% for cat,msg in messages %}<div class="flash {{cat}}">{{msg}}</div>{% endfor %}{% endwith %}
       {% block content %}{% endblock %}
@@ -90,11 +93,83 @@
       <div class="footer-links">
         <a href="{{ url_for('home') }}">Overview</a>
         <a href="{{ url_for('targets') }}">Monthly targets</a>
+        <a href="{{ url_for('review') }}">Digest</a>
         <a href="{{ url_for('settings') }}">Settings</a>
         <span class="muted">© {{ current_year }} FaithTrack</span>
       </div>
     </footer>
   </main>
+
+  <div class="notes-modal-backdrop" id="quickAddModal" hidden onclick="if(event.target===this)closeQuickAdd()">
+    <div class="notes-modal" role="dialog" aria-modal="true" aria-labelledby="quickAddTitle">
+      <div class="notes-modal-head">
+        <div>
+          <p class="eyebrow">QUICK LOG</p>
+          <h2 id="quickAddTitle">Quick add record</h2>
+        </div>
+        <button type="button" class="notes-modal-close" aria-label="Close quick add" onclick="closeQuickAdd()">×</button>
+      </div>
+      <form method="post" action="{{ url_for('add', category='Prayer') }}" id="quickAddForm" class="record-form edit-modal-form">
+        <input type="hidden" name="return_to" value="{{ request.full_path.rstrip('?') }}">
+        <div class="inline-two">
+          <label>Category
+            <select id="qaCategory" onchange="updateQuickAddFields()">
+              {% for c in all_categories %}<option value="{{ c }}">{{ c|cat_label }}</option>{% endfor %}
+            </select>
+          </label>
+          <label>Type
+            <select name="kind" id="qaKind"></select>
+          </label>
+        </div>
+        <label>Date
+          <input type="date" name="date" id="qaDate" required>
+        </label>
+        <label id="qaAmountWrap" hidden>Amount ({{ user_settings.currency if user_settings else 'R' }})
+          <input type="number" name="amount" id="qaAmount" step="0.01" min="0" placeholder="0.00">
+        </label>
+        <label id="qaHoursWrap" hidden>Hours
+          <input type="number" name="hours" id="qaHours" step="0.25" min="0" placeholder="e.g. 1.5">
+        </label>
+        <div class="inline-two" id="qaFastingWrap" hidden>
+          <label>Duration
+            <input type="number" name="duration" id="qaDuration" step="0.25" min="0.25" placeholder="e.g. 16">
+          </label>
+          <label>Unit
+            <select name="unit" id="qaUnit">
+              <option value="hours">Hours</option>
+              <option value="days">Days</option>
+            </select>
+          </label>
+        </div>
+        <label id="qaChaptersWrap" hidden>Chapters read
+          <input type="number" name="chapters" id="qaChapters" min="1" step="1" placeholder="e.g. 3">
+        </label>
+        <label id="qaTitleWrap" hidden><span id="qaTitleLabel">Title</span>
+          <input name="title" id="qaTitle" placeholder="">
+        </label>
+        <label id="qaPersonWrap" hidden>Name / fellowship
+          <input name="person" id="qaPerson" placeholder="Optional name">
+        </label>
+        <label id="qaBuildingWrap" hidden><span id="qaBuildingLabel">Location</span>
+          <input name="building" id="qaBuilding" placeholder="">
+        </label>
+        <label id="qaDescWrap" hidden>Details / focus
+          <input name="description" id="qaDesc" placeholder="Short description…">
+        </label>
+        <label id="qaNotesWrap"><span id="qaNotesLabel">Notes</span>
+          <textarea name="notes" id="qaNotes" rows="3" placeholder="Reflections or details…"></textarea>
+        </label>
+        <label id="qaLearningsWrap" hidden>Things learned / What I will implement
+          <textarea name="learnings" id="qaLearnings" rows="3" placeholder="Key lessons and action steps to implement…"></textarea>
+        </label>
+        <div class="edit-modal-actions">
+          <button type="button" class="btn secondary" onclick="closeQuickAdd()">Cancel</button>
+          <button type="submit" class="btn primary">＋ Save record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <script id="quickAddKindsData" type="application/json">{{ quick_add_kinds|tojson }}</script>
   <script src="{{url_for('static',filename='app.js')}}"></script>
   <script type="module" src="{{url_for('static',filename='firebase-init.js')}}"></script>
 </body>

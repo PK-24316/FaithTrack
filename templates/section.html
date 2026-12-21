@@ -63,6 +63,42 @@
 </section>
 {% endif %}
 
+{% if category == 'Bible' %}
+  {% set total_books_done = completed_bible_books|length %}
+  {% set ot_done = bible_books_ot|select('in', completed_bible_books)|list|length %}
+  {% set nt_done = bible_books_nt|select('in', completed_bible_books)|list|length %}
+  {% set books_pct = ((total_books_done / 66) * 100)|round|int %}
+  <details class="panel bible-books-panel" id="bibleBooksPanel">
+    <summary class="bible-books-summary">
+      <div>
+        <b>66-Book Bible Reading Progress</b>
+        <p class="muted small">Click any book to mark it completed · OT <span id="otCount">{{ ot_done }}</span>/39 · NT <span id="ntCount">{{ nt_done }}</span>/27</p>
+      </div>
+      <div class="daily-goal-actions">
+        <span class="daily-goal-badge" id="bibleTotalBadge">{{ total_books_done }} / 66 books ({{ books_pct }}%)</span>
+        <span class="bible-toggle-hint muted small">Expand ▾</span>
+      </div>
+    </summary>
+    <div class="progress-track" style="margin-top:12px;"><div id="bibleBooksBar" style="width: {{ books_pct }}%"></div></div>
+    <div class="bible-testament">
+      <p class="eyebrow">OLD TESTAMENT (39)</p>
+      <div class="bible-book-grid">
+        {% for b in bible_books_ot %}
+          <button type="button" class="bible-book-pill {{ 'is-done' if b in completed_bible_books }}" data-book="{{ b }}" onclick="toggleBibleBook(this)">{{ b }}</button>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="bible-testament">
+      <p class="eyebrow">NEW TESTAMENT (27)</p>
+      <div class="bible-book-grid">
+        {% for b in bible_books_nt %}
+          <button type="button" class="bible-book-pill {{ 'is-done' if b in completed_bible_books }}" data-book="{{ b }}" onclick="toggleBibleBook(this)">{{ b }}</button>
+        {% endfor %}
+      </div>
+    </div>
+  </details>
+{% endif %}
+
 {% if category == 'Verses' %}
   {% set v_pct = [((today_verses_count / daily_verse_goal) * 100)|round|int, 100]|min %}
   {% set v_rem = [daily_verse_goal - today_verses_count, 0]|max %}
@@ -108,8 +144,15 @@
         <label>Hours
           <input type="number" name="hours" step="0.25" min="0" placeholder="e.g. 1.5" required>
         </label>
+        <label>Prayer status
+          <select name="status">
+            <option value="">General prayer</option>
+            <option value="praying">Praying (ongoing request)</option>
+            <option value="answered">Answered</option>
+          </select>
+        </label>
         <label>Description
-          <input name="description" placeholder="Quiet time, church prayers…">
+          <input name="description" placeholder="Quiet time, church prayers, specific request…">
         </label>
         <label>Notes
           <textarea name="notes" rows="3" placeholder="Prayer points, gratitude, and reflections"></textarea>
@@ -175,6 +218,9 @@
         <label>Notes
           <textarea name="notes" rows="3" placeholder="Key lessons and reflections"></textarea>
         </label>
+        <label>Things learned / What I will implement
+          <textarea name="learnings" rows="3" placeholder="Optional action steps you want to implement from this message…"></textarea>
+        </label>
       {% endif %}
       {% if category=='Books' %}
         <label>Book title
@@ -183,11 +229,25 @@
         <label>Author
           <input name="author" placeholder="Author's name">
         </label>
-        <label>Chapter(s) read
-          <input name="chapters" type="number" min="1" step="1">
+        <div class="inline-two">
+          <label>Chapter(s) read
+            <input name="chapters" type="number" min="1" step="1" placeholder="e.g. 3">
+          </label>
+          <label>Total chapters
+            <input name="total_chapters" type="number" min="1" step="1" placeholder="Optional">
+          </label>
+        </div>
+        <label>Reading status
+          <select name="status">
+            <option value="reading">Currently reading</option>
+            <option value="finished">Finished</option>
+          </select>
         </label>
         <label>Notes
           <textarea name="notes" rows="3" placeholder="Your reflections"></textarea>
+        </label>
+        <label>Things learned / What I will implement
+          <textarea name="learnings" rows="3" placeholder="Optional key takeaways and action steps to apply…"></textarea>
         </label>
       {% endif %}
       {% if category=='Gratitude' %}
@@ -260,29 +320,69 @@
           <article class="record" data-kind="{{ r.kind }}" data-search="{{ ((r.title or '') ~ ' ' ~ (r.person or '') ~ ' ' ~ (r.author or '') ~ ' ' ~ (r.building or '') ~ ' ' ~ (r.description or '') ~ ' ' ~ (r.notes or '') ~ ' ' ~ (r.learnings or '') ~ ' ' ~ (r.kind or '') ~ ' ' ~ (r.date|fmt_date))|lower }}">
             <div class="record-date">{{r.date.strftime('%d')}}<small>{{r.date.strftime('%b')}}</small></div>
             <div class="record-info">
-              <b>{{r.title or r.person or r.kind}}</b>
+              <div class="record-title-row">
+                <b>{{r.title or r.person or r.kind}}</b>
+                {% if category == 'Prayer' and r.status == 'praying' %}
+                  <span class="status-pill status-praying">⏳ Praying</span>
+                {% elif category == 'Prayer' and r.status == 'answered' %}
+                  <span class="status-pill status-done">✓ Answered{% if r.status_date %} · {{ r.status_date|fmt_date }}{% endif %}</span>
+                {% elif category == 'Books' and r.status == 'reading' %}
+                  <span class="status-pill status-praying">Reading</span>
+                {% elif category == 'Books' and r.status == 'finished' %}
+                  <span class="status-pill status-done">✓ Finished</span>
+                {% endif %}
+              </div>
               <span>{{r.date|fmt_date}} · {{r.kind}}{% if r.author %} · {{r.author}}{% endif %}{% if r.building %} · {{r.building}}{% endif %}{% if r.description %} · {{r.description}}{% endif %}</span>
+              {% if category == 'Books' and r.chapters and r.total_chapters and r.total_chapters > 0 %}
+                {% set bk_pct = [((r.chapters / r.total_chapters) * 100)|round|int, 100]|min %}
+                <div class="book-progress-mini">
+                  <div class="progress-track mini"><div style="width:{{ bk_pct }}%"></div></div>
+                  <span>{{ r.chapters }} / {{ r.total_chapters }} ch. ({{ bk_pct }}%)</span>
+                </div>
+              {% endif %}
               {% if r.notes %}
                 <p class="note-preview">{{r.notes}}</p>
               {% endif %}
               {% if r.learnings %}
-                <div class="learnings-preview">
-                  <span class="learnings-label">Things learned / To implement</span>
+                <div class="learnings-preview {{ 'is-implemented' if r.implemented }}">
+                  <div class="learnings-preview-head">
+                    <span class="learnings-label">{{ '✓ Implemented' if r.implemented else 'Things learned / To implement' }}</span>
+                    <form method="post" action="{{ url_for('toggle_implemented', rid=r.id) }}" class="inline-action-form">
+                      <input type="hidden" name="return_to" value="{{ request.full_path.rstrip('?') }}">
+                      <button type="submit" class="mini-toggle-btn {{ 'is-done' if r.implemented }}">{{ '✓ Implemented' if r.implemented else '○ Mark implemented' }}</button>
+                    </form>
+                  </div>
                   <p class="note-preview">{{r.learnings}}</p>
                 </div>
               {% endif %}
-              {% if r.notes or r.learnings %}
-                <button
-                  type="button"
-                  class="read-notes-btn"
-                  data-note-title="{{ r.title or r.person or r.description or r.kind }}"
-                  data-note-meta="{{ category|cat_label }} · {{ r.date|fmt_date }}{% if r.author %} · {{ r.author }}{% endif %}{% if r.building %} · {{ r.building }}{% endif %}{% if r.description and (r.title or r.person) %} · {{ r.description }}{% endif %}"
-                  data-note-body="{{ r.notes or '' }}"
-                  data-note-learnings="{{ r.learnings or '' }}"
-                  data-note-practice="{{ 'true' if category == 'Verses' else 'false' }}"
-                  onclick="openNotesModal(this)"
-                >{{ 'Read / practice verse' if category == 'Verses' else ('Read notes & learnings' if r.learnings else 'Read notes') }}</button>
-              {% endif %}
+              <div class="record-inline-btns">
+                {% if r.notes or r.learnings %}
+                  <button
+                    type="button"
+                    class="read-notes-btn"
+                    data-note-title="{{ r.title or r.person or r.description or r.kind }}"
+                    data-note-meta="{{ category|cat_label }} · {{ r.date|fmt_date }}{% if r.author %} · {{ r.author }}{% endif %}{% if r.building %} · {{ r.building }}{% endif %}{% if r.description and (r.title or r.person) %} · {{ r.description }}{% endif %}"
+                    data-note-body="{{ r.notes or '' }}"
+                    data-note-learnings="{{ r.learnings or '' }}"
+                    data-note-practice="{{ 'true' if category == 'Verses' else 'false' }}"
+                    onclick="openNotesModal(this)"
+                  >{{ 'Read / practice verse' if category == 'Verses' else ('Read notes & learnings' if r.learnings else 'Read notes') }}</button>
+                {% endif %}
+                {% if category == 'Prayer' and r.status == 'praying' %}
+                  <form method="post" action="{{ url_for('update_record_status', rid=r.id) }}" class="inline-action-form">
+                    <input type="hidden" name="status" value="answered">
+                    <input type="hidden" name="log_gratitude" value="1">
+                    <input type="hidden" name="return_to" value="{{ request.full_path.rstrip('?') }}">
+                    <button type="submit" class="read-notes-btn">✓ Answered &amp; log Gratitude</button>
+                  </form>
+                {% elif category == 'Books' and r.status != 'finished' %}
+                  <form method="post" action="{{ url_for('update_record_status', rid=r.id) }}" class="inline-action-form">
+                    <input type="hidden" name="status" value="finished">
+                    <input type="hidden" name="return_to" value="{{ request.full_path.rstrip('?') }}">
+                    <button type="submit" class="read-notes-btn">✓ Mark finished</button>
+                  </form>
+                {% endif %}
+              </div>
             </div>
             <div class="record-value">
               {% if r.amount is not none %}
@@ -315,6 +415,8 @@
                   data-description="{{ r.description or '' }}"
                   data-notes="{{ r.notes or '' }}"
                   data-learnings="{{ r.learnings or '' }}"
+                  data-status="{{ r.status or '' }}"
+                  data-total-chapters="{{ r.total_chapters if r.total_chapters is not none else '' }}"
                   data-amount="{{ r.amount if r.amount is not none else '' }}"
                   data-hours="{{ r.hours if r.hours is not none else '' }}"
                   data-chapters="{{ r.chapters if r.chapters is not none else '' }}"
@@ -396,6 +498,13 @@
         <label>Hours
           <input type="number" name="hours" id="editHours" step="0.25" min="0" required>
         </label>
+        <label>Prayer status
+          <select name="status" id="editStatus">
+            <option value="">General prayer</option>
+            <option value="praying">Praying (ongoing request)</option>
+            <option value="answered">Answered</option>
+          </select>
+        </label>
         <label>Description
           <input name="description" id="editDescription">
         </label>
@@ -457,6 +566,9 @@
         <label>Notes
           <textarea name="notes" id="editNotes" rows="3"></textarea>
         </label>
+        <label>Things learned / What I will implement
+          <textarea name="learnings" id="editLearnings" rows="3"></textarea>
+        </label>
       {% elif category == 'Books' %}
         <label>Book title
           <input name="title" id="editTitle" required>
@@ -464,11 +576,25 @@
         <label>Author
           <input name="author" id="editAuthor">
         </label>
-        <label>Chapter(s) read
-          <input type="number" name="chapters" id="editChapters" min="1" step="1">
+        <div class="inline-two">
+          <label>Chapter(s) read
+            <input type="number" name="chapters" id="editChapters" min="1" step="1">
+          </label>
+          <label>Total chapters
+            <input type="number" name="total_chapters" id="editTotalChapters" min="1" step="1">
+          </label>
+        </div>
+        <label>Reading status
+          <select name="status" id="editStatus">
+            <option value="reading">Currently reading</option>
+            <option value="finished">Finished</option>
+          </select>
         </label>
         <label>Notes
           <textarea name="notes" id="editNotes" rows="3"></textarea>
+        </label>
+        <label>Things learned / What I will implement
+          <textarea name="learnings" id="editLearnings" rows="3"></textarea>
         </label>
       {% elif category == 'Gratitude' %}
         <label>What are you grateful for?

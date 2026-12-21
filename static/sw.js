@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'faithtrack-static-v3';
-const PAGE_CACHE = 'faithtrack-pages-v3';
+const STATIC_CACHE = 'faithtrack-static-v4';
+const PAGE_CACHE = 'faithtrack-pages-v4';
 const STATIC_ASSETS = [
   '/static/style.css',
   '/static/app.js',

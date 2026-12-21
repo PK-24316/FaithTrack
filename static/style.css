@@ -585,3 +585,104 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 html[data-notes-size="compact"] .notes-modal-learnings-body { font-size: 13px; line-height: 1.6; }
 html[data-notes-size="normal"] .notes-modal-learnings-body { font-size: 15px; line-height: 1.75; }
 html[data-notes-size="large"] .notes-modal-learnings-body { font-size: 18px; line-height: 1.85; }
+
+/* Topbar Quick-Add & Global Search buttons */
+.topbar-quick-add-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 0; background: var(--accent); color: #ffffff; font: 600 12px 'DM Sans', sans-serif; cursor: pointer; white-space: nowrap; transition: .15s ease; }
+.topbar-quick-add-btn:hover { filter: brightness(.92); }
+.dark .topbar-quick-add-btn:hover { filter: brightness(1.1); }
+.topbar-search-btn { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); background: var(--bg); color: var(--muted); font-size: 15px; transition: .15s ease; }
+.topbar-search-btn:hover, .topbar-search-btn.is-active { background: var(--soft); color: var(--accent); border-color: var(--accent2); }
+.dark .topbar-search-btn { background: #1e1e1e; border-color: #3c3c3c; color: #cccccc; }
+.dark .topbar-search-btn:hover, .dark .topbar-search-btn.is-active { background: #37373d; color: #ffffff; border-color: var(--accent2); }
+@media(max-width:520px) { .topbar-quick-add-btn span { display: none; } .topbar-quick-add-btn { padding: 6px 10px; } }
+
+/* Record title row, Prayer/Book status pills, book progress, inline action buttons */
+.record-title-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.status-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 10px !important; font-weight: 700; line-height: 1.4; }
+.status-praying { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent) !important; }
+.status-done { background: rgba(46, 133, 85, .14); color: #2b7a4b !important; }
+.dark .status-praying { background: color-mix(in srgb, var(--accent2) 18%, transparent); color: var(--accent2) !important; }
+.dark .status-done { background: rgba(74, 189, 123, .18); color: #67d396 !important; }
+.book-progress-mini { display: flex; align-items: center; gap: 8px; margin-top: 6px; max-width: 240px; }
+.book-progress-mini .progress-track { flex: 1; }
+.book-progress-mini span { font-size: 10px; color: var(--muted); white-space: nowrap; }
+.learnings-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.learnings-preview.is-implemented { border-left-color: #2b7a4b; }
+.dark .learnings-preview.is-implemented { border-left-color: #67d396; }
+.inline-action-form { display: inline; margin: 0; }
+.mini-toggle-btn { border: 1px solid var(--line); background: var(--surface); color: var(--muted); font: 600 10px 'DM Sans', sans-serif; padding: 3px 8px; border-radius: 999px; cursor: pointer; }
+.mini-toggle-btn:hover { border-color: var(--accent2); color: var(--accent); }
+.mini-toggle-btn.is-done { background: rgba(46, 133, 85, .14); color: #2b7a4b; border-color: rgba(46, 133, 85, .3); }
+.dark .mini-toggle-btn { background: #1e1e1e; border-color: #3c3c3c; color: #cccccc; }
+.dark .mini-toggle-btn.is-done { background: rgba(74, 189, 123, .18); color: #67d396; border-color: rgba(74, 189, 123, .35); }
+.record-inline-btns { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
+/* 66-Book Bible Reading Progress panel */
+.bible-books-panel { margin-bottom: 18px; }
+.bible-books-summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.bible-books-summary::-webkit-details-marker { display: none; }
+.bible-books-summary p { margin: 3px 0 0; }
+.bible-books-panel[open] .bible-toggle-hint { display: none; }
+.bible-testament { margin-top: 16px; }
+.bible-testament .eyebrow { margin: 0 0 8px; }
+.bible-book-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.bible-book-pill { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); font: 500 11px 'DM Sans', sans-serif; cursor: pointer; transition: .12s ease; }
+.bible-book-pill:hover { border-color: var(--accent2); color: var(--text); }
+.bible-book-pill.is-done { background: var(--accent); color: #ffffff; border-color: var(--accent); font-weight: 600; }
+.dark .bible-book-pill { background: #1e1e1e; border-color: #3c3c3c; color: #cccccc; }
+.dark .bible-book-pill.is-done { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+
+/* Target history & streaks */
+.progress-cat-wrap { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.cat-streak-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--soft); color: var(--accent); }
+.dark .cat-streak-badge { background: #2d2d30; color: var(--accent2); }
+.target-history-panel { margin-top: 18px; }
+.target-history-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.target-history-card { display: grid; gap: 7px; padding: 12px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); transition: .15s ease; }
+.target-history-card:hover { border-color: var(--accent2); }
+.target-history-card.is-current { border-color: var(--accent); background: var(--soft); }
+.dark .target-history-card.is-current { background: #2d2d30; border-color: var(--accent2); }
+@media(max-width:720px) { .target-history-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media(max-width:440px) { .target-history-grid { grid-template-columns: 1fr; } }
+
+/* Action items page */
+.actions-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.actions-toolbar .settings-tabs { margin-bottom: 0; }
+.actions-cat-form select { min-width: 150px; }
+.action-items-list { display: grid; gap: 12px; }
+.action-item-card { display: flex; gap: 14px; align-items: flex-start; padding: 15px; border-radius: 11px; border: 1px solid var(--line); background: var(--bg); }
+.action-item-card.is-implemented { opacity: .82; }
+.action-check-form { margin: 0; }
+.action-check-btn { width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--accent2); background: var(--surface); color: #ffffff; font-size: 13px; font-weight: 700; cursor: pointer; display: grid; place-items: center; flex-shrink: 0; margin-top: 2px; }
+.action-check-btn.is-done { background: #2b7a4b; border-color: #2b7a4b; }
+.action-item-body { flex: 1; min-width: 0; }
+.action-item-meta { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-bottom: 7px; }
+.action-cat-tag { padding: 2px 8px; border-radius: 999px; background: var(--soft); color: var(--accent); font-size: 10px; font-weight: 700; }
+.dark .action-cat-tag { background: #2d2d30; color: var(--accent2); }
+.action-item-text { margin: 0; font-size: 14px; line-height: 1.6; white-space: pre-wrap; color: var(--text); }
+.action-item-card.is-implemented .action-item-text { text-decoration: line-through; color: var(--muted); }
+
+/* Global search form */
+.global-search-form { display: grid; grid-template-columns: 1fr minmax(150px, 210px) auto; gap: 10px; align-items: center; }
+@media(max-width:640px) { .global-search-form { grid-template-columns: 1fr; } }
+
+/* Reflection Digest */
+.digest-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.digest-kpi { display: grid; gap: 6px; padding: 18px; }
+.digest-kpi b { font-size: 22px; letter-spacing: -.5px; }
+.digest-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+.digest-list li { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 9px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.digest-list li span { color: var(--muted); }
+.digest-takeaways { display: grid; gap: 12px; margin-top: 14px; }
+.digest-takeaway { padding: 13px 15px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); border-left: 3px solid var(--accent); }
+.digest-takeaway.is-implemented { border-left-color: #2b7a4b; }
+.digest-takeaway-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+@media(max-width:900px) { .digest-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media(max-width:480px) { .digest-kpis { grid-template-columns: 1fr; } }
+
+@media print {
+  .sidebar, .topbar, .site-footer, .no-print, .back-link, .mobile-menu-toggle { display: none !important; }
+  .main { margin-left: 0 !important; }
+  .content { padding: 0 !important; max-width: none !important; }
+  .panel { box-shadow: none !important; break-inside: avoid; }
+}

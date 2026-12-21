@@ -7,6 +7,9 @@
     <h1>Monthly targets</h1>
     <p class="muted">Set intentions and see your progress throughout the month.</p>
   </div>
+  {% if target_history.overall_streak > 0 %}
+    <div class="streak-pill" title="Consecutive months reaching at least one target">✦ {{ target_history.overall_streak }}-month target streak</div>
+  {% endif %}
 </div>
 <section class="panel target-period-panel">
   <form method="get" class="target-period-form">
@@ -45,9 +48,13 @@
       {% set done=actual[t.category] %}
       {% set pct=(done/t.value*100)|round|int if t.value else 0 %}
       {% set capped=[pct,100]|min %}
+      {% set cat_streak = target_history.category_streaks.get(t.category, 0) %}
       <div class="progress-item">
         <div class="progress-label">
-          <a class="progress-cat-link" href="{{ url_for('section', category=t.category, period='month', year=selected_year, month=selected_month) }}"><b>{{ t.category|cat_label }}</b></a>
+          <div class="progress-cat-wrap">
+            <a class="progress-cat-link" href="{{ url_for('section', category=t.category, period='month', year=selected_year, month=selected_month) }}"><b>{{ t.category|cat_label }}</b></a>
+            {% if cat_streak >= 2 %}<span class="cat-streak-badge" title="Consecutive months hitting this target">✦ {{ cat_streak }} mo</span>{% endif %}
+          </div>
           <div class="progress-label-right">
             <span>{% if t.category == 'Finance' and user_settings.privacy_mode %}•••• / ••••{% else %}{{'{:g}'.format(done)}} / {{'{:g}'.format(t.value)}}{% endif %} · {{ '✓ ' if pct >= 100 }}{{ capped }}%</span>
             <form method="post" class="target-delete-form" onsubmit="return confirm('Remove this monthly target?');">
@@ -66,4 +73,26 @@
     {% endfor %}
   </section>
 </div>
+
+{% if target_history.history %}
+<section class="panel target-history-panel">
+  <div class="panel-head">
+    <div>
+      <h2>Target history</h2>
+      <p class="muted small">Last 6 months · click any month to view or edit its targets</p>
+    </div>
+  </div>
+  <div class="target-history-grid">
+    {% for h in target_history.history %}
+      <a class="target-history-card {{ 'is-current' if h.year == selected_year and h.month == selected_month }}" href="{{ url_for('targets', month=h.month, year=h.year) }}">
+        <div class="overview-target-top">
+          <b>{{ h.label }}</b>
+          <span class="overview-target-pct {{ 'is-met' if h.total > 0 and h.met == h.total }}">{% if h.total > 0 %}{{ h.met }}/{{ h.total }} met{% else %}No targets{% endif %}</span>
+        </div>
+        <div class="progress-track mini"><div style="width:{{ h.pct }}%"></div></div>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 {% endblock %}

@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{{ url_for('home') }}">← Overview</a>
+    <p class="eyebrow">REFLECTION / ARCHIVE</p>
+    <h1>Global search</h1>
+    <p class="muted">Search across all your notes, verses, sermon takeaways, book reflections, and trip learnings.</p>
+  </div>
+</div>
+
+<section class="panel target-period-panel">
+  <form method="get" class="global-search-form">
+    <input type="search" name="q" value="{{ query }}" placeholder="Search titles, notes, scriptures, learnings, destinations…" autofocus aria-label="Search query">
+    <select name="category" aria-label="Filter by category">
+      <option value="">All categories</option>
+      {% for c in categories %}<option value="{{ c }}" {{ 'selected' if selected_category == c }}>{{ c|cat_label }}</option>{% endfor %}
+    </select>
+    <button class="btn primary" type="submit">Search</button>
+  </form>
+</section>
+
+<section class="panel">
+  {% if query or selected_category %}
+    <div class="panel-head">
+      <div>
+        <h2>Results</h2>
+        <p class="muted small">{{ results|length }} matching {{ 'record' if results|length == 1 else 'records' }}{% if query %} for “{{ query }}”{% endif %}{% if selected_category %} in {{ selected_category|cat_label }}{% endif %}</p>
+      </div>
+    </div>
+    {% if results %}
+      <div class="record-list">
+        {% for r in results %}
+          <article class="record">
+            <div class="record-date">{{ r.date.strftime('%d') }}<small>{{ r.date.strftime('%b') }}</small></div>
+            <div class="record-info">
+              <div class="record-title-row">
+                <a class="action-cat-tag" href="{{ url_for('section', category=r.category, period='month', year=r.date.year, month=r.date.month) }}">{{ r.category|cat_label }}</a>
+                <b>{{ r.title or r.person or r.kind }}</b>
+              </div>
+              <span>{{ r.date|fmt_date }} · {{ r.kind }}{% if r.author %} · {{ r.author }}{% endif %}{% if r.building %} · {{ r.building }}{% endif %}{% if r.description %} · {{ r.description }}{% endif %}</span>
+              {% if r.notes %}<p class="note-preview">{{ r.notes }}</p>{% endif %}
+              {% if r.learnings %}
+                <div class="learnings-preview {{ 'is-implemented' if r.implemented }}">
+                  <span class="learnings-label">{{ '✓ Implemented' if r.implemented else 'Things learned / To implement' }}</span>
+                  <p class="note-preview">{{ r.learnings }}</p>
+                </div>
+              {% endif %}
+              <div class="record-inline-btns">
+                {% if r.notes or r.learnings %}
+                  <button type="button" class="read-notes-btn"
+                    data-note-title="{{ r.title or r.person or r.description or r.kind }}"
+                    data-note-meta="{{ r.category|cat_label }} · {{ r.date|fmt_date }}{% if r.author %} · {{ r.author }}{% endif %}{% if r.building %} · {{ r.building }}{% endif %}"
+                    data-note-body="{{ r.notes or '' }}"
+                    data-note-learnings="{{ r.learnings or '' }}"
+                    data-note-practice="{{ 'true' if r.category == 'Verses' else 'false' }}"
+                    onclick="openNotesModal(this)">Read full note</button>
+                {% endif %}
+                <a class="read-notes-btn" href="{{ url_for('section', category=r.category, period='month', year=r.date.year, month=r.date.month) }}">Open in {{ r.category|cat_label }} →</a>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">
+        <span>⌕</span>
+        <b>No matching records found</b>
+        <p>Try a shorter keyword or search across all categories.</p>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="empty">
+      <span>⌕</span>
+      <b>Start searching your journal</b>
+      <p>Type any word, scripture reference, preacher, destination, or lesson learned above.</p>
+    </div>
+  {% endif %}
+</section>
+
+<div class="notes-modal-backdrop" id="notesModal" hidden onclick="if(event.target===this)closeNotesModal()">
+  <div class="notes-modal" role="dialog" aria-modal="true" aria-labelledby="notesModalTitle">
+    <div class="notes-modal-head">
+      <div>
+        <p class="eyebrow" id="notesModalMeta"></p>
+        <h2 id="notesModalTitle"></h2>
+      </div>
+      <button type="button" class="notes-modal-close" aria-label="Close notes" onclick="closeNotesModal()">×</button>
+    </div>
+    <div class="notes-modal-body" id="notesModalBody"></div>
+    <div class="notes-modal-learnings" id="notesModalLearningsWrap" hidden>
+      <p class="eyebrow">THINGS LEARNED / WHAT I WILL IMPLEMENT</p>
+      <div class="notes-modal-learnings-body" id="notesModalLearnings"></div>
+    </div>
+    <div class="notes-modal-foot" id="notesModalFoot" hidden>
+      <button type="button" class="btn secondary" id="notesPracticeBtn" onclick="toggleVersePractice()">Hide text to practice</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

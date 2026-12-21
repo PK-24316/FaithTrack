@@ -216,6 +216,8 @@ function openEditModal(btn){
   setVal('editDescription','data-description');
   setVal('editNotes','data-notes');
   setVal('editLearnings','data-learnings');
+  setVal('editStatus','data-status');
+  setVal('editTotalChapters','data-total-chapters');
   setVal('editAmount','data-amount');
   setVal('editHours','data-hours');
   setVal('editChapters','data-chapters');
@@ -230,6 +232,109 @@ function openEditModal(btn){
 }
 function closeEditModal(){
   const modal=document.getElementById('editRecordModal');
+  if(!modal||modal.hidden)return;
+  modal.hidden=true;
+  document.body.style.overflow='';
+}
+async function toggleBibleBook(btn){
+  if(!btn)return;
+  const book=btn.getAttribute('data-book');
+  if(!book)return;
+  btn.disabled=true;
+  try{
+    const res=await fetch('/bible/toggle-book',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-Requested-With':'fetch'},
+      body:JSON.stringify({book}),
+    });
+    const data=await res.json();
+    if(data&&data.ok){
+      btn.classList.toggle('is-done',Boolean(data.completed));
+      const pct=Math.round((data.total_completed/66)*100);
+      const badge=document.getElementById('bibleTotalBadge');
+      const bar=document.getElementById('bibleBooksBar');
+      const ot=document.getElementById('otCount');
+      const nt=document.getElementById('ntCount');
+      if(badge)badge.textContent=`${data.total_completed} / 66 books (${pct}%)`;
+      if(bar)bar.style.width=`${pct}%`;
+      if(ot)ot.textContent=String(data.ot_completed);
+      if(nt)nt.textContent=String(data.nt_completed);
+      if(navigator.serviceWorker&&navigator.serviceWorker.controller){
+        navigator.serviceWorker.controller.postMessage('CLEAR_PAGE_CACHE');
+      }
+    }
+  }catch(e){}finally{
+    btn.disabled=false;
+  }
+}
+let _qaKindsMap=null;
+function getQuickAddKinds(){
+  if(_qaKindsMap)return _qaKindsMap;
+  const el=document.getElementById('quickAddKindsData');
+  try{_qaKindsMap=JSON.parse(el?el.textContent:'{}');}catch(e){_qaKindsMap={};}
+  return _qaKindsMap;
+}
+function updateQuickAddFields(){
+  const catEl=document.getElementById('qaCategory');
+  const form=document.getElementById('quickAddForm');
+  const kindEl=document.getElementById('qaKind');
+  if(!catEl||!form||!kindEl)return;
+  const cat=catEl.value||'Prayer';
+  form.action='/add/'+encodeURIComponent(cat);
+  const kinds=getQuickAddKinds()[cat]||[cat];
+  kindEl.replaceChildren(...kinds.map(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;return o;}));
+
+  const show=(id,vis,reqInputId,req)=>{
+    const w=document.getElementById(id);
+    if(w)w.hidden=!vis;
+    if(reqInputId){
+      const inp=document.getElementById(reqInputId);
+      if(inp){inp.required=Boolean(vis&&req);if(!vis)inp.value='';}
+    }
+  };
+  show('qaAmountWrap',cat==='Finance','qaAmount',true);
+  show('qaHoursWrap',cat==='Prayer','qaHours',true);
+  show('qaFastingWrap',cat==='Fasting','qaDuration',true);
+  show('qaChaptersWrap',cat==='Bible'||cat==='Books','qaChapters',cat==='Bible');
+  show('qaTitleWrap',['Verses','Messages','Books','Gratitude','Trips'].includes(cat),'qaTitle',true);
+  show('qaPersonWrap',cat==='Ministry'||cat==='Finance','qaPerson',false);
+  show('qaBuildingWrap',cat==='Ministry'||cat==='Trips','qaBuilding',false);
+  show('qaDescWrap',['Prayer','Fasting','Bible','Trips'].includes(cat),'qaDesc',false);
+  show('qaNotesWrap',cat!=='Finance'&&cat!=='Ministry','qaNotes',cat==='Verses');
+  show('qaLearningsWrap',['Trips','Messages','Books'].includes(cat),'qaLearnings',false);
+
+  const titleLbl=document.getElementById('qaTitleLabel');
+  const titleInp=document.getElementById('qaTitle');
+  const bldLbl=document.getElementById('qaBuildingLabel');
+  const notesLbl=document.getElementById('qaNotesLabel');
+  if(titleLbl&&titleInp){
+    const map={
+      Verses:['Scripture reference','e.g. Psalm 119:11'],
+      Messages:['Message title','Message title'],
+      Books:['Book title','Book title'],
+      Gratitude:['What are you grateful for?','e.g. Answered prayer, peace today'],
+      Trips:['Trip / event name','e.g. Cape Town Conference'],
+    };
+    const pair=map[cat]||['Title',''];
+    titleLbl.textContent=pair[0];
+    titleInp.placeholder=pair[1];
+  }
+  if(bldLbl)bldLbl.textContent=cat==='Trips'?'Destination / place':'Building / details';
+  if(notesLbl)notesLbl.textContent=cat==='Verses'?'Verse text':(cat==='Gratitude'?'Notes / testimony':'Notes');
+}
+function openQuickAdd(defaultCat){
+  const modal=document.getElementById('quickAddModal');
+  const catEl=document.getElementById('qaCategory');
+  const dateEl=document.getElementById('qaDate');
+  if(!modal)return;
+  if(dateEl&&!dateEl.value)dateEl.value=new Date().toISOString().slice(0,10);
+  if(catEl&&defaultCat)catEl.value=defaultCat;
+  updateQuickAddFields();
+  modal.hidden=false;
+  document.body.style.overflow='hidden';
+}
+function closeQuickAdd(){
+  const modal=document.getElementById('quickAddModal');
   if(!modal||modal.hidden)return;
   modal.hidden=true;
   document.body.style.overflow='';
@@ -322,6 +427,7 @@ document.addEventListener('keydown',e=>{
     closeSidebar();
     closeNotesModal();
     closeEditModal();
+    closeQuickAdd();
     closeVerseDeck();
     dismissIntro();
   }

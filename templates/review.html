@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block content %}
+{% set month_names = ['January','February','March','April','May','June','July','August','September','October','November','December'] %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{{ url_for('home') }}">← Overview</a>
+    <p class="eyebrow">REFLECTION / DIGEST</p>
+    <h1>{{ period_label }} digest</h1>
+    <p class="muted">A quiet summary of your walk, milestones, targets, and takeaways.</p>
+  </div>
+  <div class="daily-goal-actions no-print">
+    <div class="period-switch compact">
+      <a class="{{ 'active' if period == 'month' }}" href="{{ url_for('review', period='month', month=month, year=year) }}">Month</a>
+      <a class="{{ 'active' if period == 'year' }}" href="{{ url_for('review', period='year', month=month, year=year) }}">Year</a>
+    </div>
+    <button type="button" class="btn secondary btn-sm" onclick="window.print()">Print / Save PDF</button>
+  </div>
+</div>
+
+<section class="panel target-period-panel no-print">
+  <form method="get" class="target-period-form">
+    <input type="hidden" name="period" value="{{ period }}">
+    {% if period == 'month' %}
+    <label>Month
+      <select name="month">
+        {% for n in range(1, 13) %}<option value="{{ n }}" {{ 'selected' if n == month }}>{{ month_names[n-1] }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    <label>Year
+      <input type="number" name="year" min="2000" max="{{ today.year + 5 }}" value="{{ year }}">
+    </label>
+    <button class="btn primary" type="submit">View digest</button>
+  </form>
+</section>
+
+<div class="digest-kpis">
+  <div class="panel digest-kpi">
+    <span class="eyebrow">TOTAL ENTRIES</span>
+    <b>{{ total_records }}</b>
+    <small class="muted">Recorded in {{ period_label }}</small>
+  </div>
+  <div class="panel digest-kpi">
+    <span class="eyebrow">TARGETS REACHED</span>
+    <b>{{ targets_met }} / {{ targets_total }}</b>
+    <small class="muted">{% if target_history.overall_streak > 0 %}{{ target_history.overall_streak }}-month target streak{% else %}Monthly goals{% endif %}</small>
+  </div>
+  <div class="panel digest-kpi">
+    <span class="eyebrow">PRAYER &amp; FASTING</span>
+    <b>{{ '{:g}'.format(totals['Prayer']) }}h · {{ '{:g}'.format(totals['Fasting']) }}h</b>
+    <small class="muted">{{ answered_prayers|length }} answered {{ 'prayer' if answered_prayers|length == 1 else 'prayers' }}</small>
+  </div>
+  <div class="panel digest-kpi">
+    <span class="eyebrow">WORD &amp; SCRIPTURE</span>
+    <b>{{ totals['Bible']|int }} ch. · {{ totals['Verses']|int }} v.</b>
+    <small class="muted">{{ bible_books_done }} / 66 Bible books completed</small>
+  </div>
+</div>
+
+<div class="two-col" style="margin-top:18px;">
+  <section class="panel">
+    <h2>Highlights &amp; activity</h2>
+    <p class="muted small">{{ period_label }} breakdown</p>
+    <ul class="digest-list">
+      <li><span>Giving (Finance)</span><b>{% if user_settings.privacy_mode %}{{ user_settings.currency }} ••••{% else %}{{ user_settings.currency }} {{ '{:,.2f}'.format(totals['Finance']) }} (≈ ${{ '{:,.2f}'.format(finance_usd) }}){% endif %}</b></li>
+      <li><span>Ministry entries</span><b>{{ totals['Ministry']|int }}</b></li>
+      <li><span>Messages listened</span><b>{{ totals['Messages']|int }}</b></li>
+      <li><span>Books logged / finished</span><b>{{ totals['Books']|int }} logged · {{ finished_books|length }} finished</b></li>
+      <li><span>Gratitude entries</span><b>{{ totals['Gratitude']|int }}</b></li>
+      <li><span>Trips &amp; travels</span><b>{{ trips_rows|length }}</b></li>
+      <li><span>Action items implemented</span><b>{{ implemented_count }} / {{ learnings_rows|length }}</b></li>
+    </ul>
+
+    {% if period == 'month' and target_items %}
+      <div class="profile-divider" style="margin:18px 0;"></div>
+      <h2>Monthly targets</h2>
+      {% for t in target_items %}
+        <div class="progress-item" style="margin:14px 0;">
+          <div class="progress-label">
+            <b>{{ t.category|cat_label }}</b>
+            <span>{% if t.category == 'Finance' and user_settings.privacy_mode %}•••• / ••••{% else %}{{ '{:g}'.format(t.done) }} / {{ '{:g}'.format(t.value) }}{% endif %} · {{ '✓ ' if t.met }}{{ t.pct }}%</span>
+          </div>
+          <div class="progress-track mini"><div style="width:{{ t.pct }}%"></div></div>
+        </div>
+      {% endfor %}
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Lessons learned &amp; implementations</h2>
+    <p class="muted small">Key takeaways recorded during {{ period_label }}</p>
+    {% if learnings_rows %}
+      <div class="digest-takeaways">
+        {% for r in learnings_rows %}
+          <div class="digest-takeaway {{ 'is-implemented' if r.implemented }}">
+            <div class="digest-takeaway-head">
+              <b>{{ r.title or r.kind }}</b>
+              <span class="status-pill {{ 'status-done' if r.implemented else 'status-praying' }}">{{ '✓ Implemented' if r.implemented else 'In progress' }}</span>
+            </div>
+            <p class="muted small" style="margin:2px 0 6px;">{{ r.category|cat_label }} · {{ r.date|fmt_date }}{% if r.building %} · {{ r.building }}{% endif %}</p>
+            <p style="margin:0; font-size:13px; line-height:1.6;">{{ r.learnings }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">
+        <span>✦</span>
+        <b>No lessons logged in {{ period_label }}</b>
+        <p>Add "Things learned / What I will implement" on Trips, Messages, or Books to see them summarized here.</p>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
