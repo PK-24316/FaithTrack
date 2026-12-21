@@ -433,6 +433,26 @@ document.addEventListener('keydown',e=>{
   }
 });
 document.querySelectorAll('.sidebar a').forEach(a=>a.addEventListener('click',closeSidebar));
+(function initNavGroups(){
+  const groups=document.querySelectorAll('.side-group[data-nav-group]');
+  if(!groups.length)return;
+  let saved=null;
+  try{saved=JSON.parse(localStorage.getItem('faithtrack-nav-groups')||'null');}catch(e){}
+  groups.forEach(det=>{
+    const key=det.getAttribute('data-nav-group');
+    const hasActive=Boolean(det.querySelector('a.is-active'));
+    if(hasActive){
+      det.open=true;
+    }else if(saved&&typeof saved[key]==='boolean'){
+      det.open=saved[key];
+    }
+    det.addEventListener('toggle',()=>{
+      const state={};
+      groups.forEach(g=>{state[g.getAttribute('data-nav-group')]=g.open;});
+      try{localStorage.setItem('faithtrack-nav-groups',JSON.stringify(state));}catch(e){}
+    });
+  });
+})();
 const dateInput=document.getElementById('entryDate');
 if(dateInput&&!dateInput.value)dateInput.value=new Date().toISOString().slice(0,10);
 

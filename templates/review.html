@@ -17,6 +17,12 @@
   </div>
 </div>
 
+<nav class="settings-tabs no-print" aria-label="Insights views">
+  <a class="settings-tab active" href="{{ url_for('review', year=year) }}">✦ Digest</a>
+  <a class="settings-tab" href="{{ url_for('insights', year=year) }}">▥ Graphs</a>
+  <a class="settings-tab" href="{{ url_for('averages', year=year) }}">◷ Averages</a>
+</nav>
+
 <section class="panel target-period-panel no-print">
   <form method="get" class="target-period-form">
     <input type="hidden" name="period" value="{{ period }}">

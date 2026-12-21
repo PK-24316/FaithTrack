@@ -686,3 +686,61 @@ html[data-notes-size="large"] .notes-modal-learnings-body { font-size: 18px; lin
   .content { padding: 0 !important; max-width: none !important; }
   .panel { box-shadow: none !important; break-inside: avoid; }
 }
+
+/* Tidied Sidebar: collapsible journal groups & compact user chip */
+.sidebar { gap: 4px; padding: 24px 16px 16px; }
+.sidebar-head { margin: 0 0 18px; }
+.side-label { margin: 12px 9px 5px; }
+.sidebar>a:not(.brand) { padding: 9px 11px; }
+
+.side-group { border-radius: 9px; margin: 1px 0; }
+.side-group-summary { list-style: none; cursor: pointer; padding: 8px 11px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text); user-select: none; transition: background .14s ease, color .14s ease; }
+.side-group-summary::-webkit-details-marker { display: none; }
+.side-group-summary:hover { background: var(--soft); color: var(--accent); }
+.side-group-chev { font-size: 11px; color: var(--muted); transition: transform .18s ease; }
+.side-group:not([open]) .side-group-chev { transform: rotate(-90deg); }
+.side-group-links { display: grid; gap: 2px; padding: 2px 0 4px 6px; }
+.side-group-links a { padding: 8px 10px; border-radius: 8px; color: #827d8b; display: flex; gap: 11px; align-items: center; font-size: 14px; }
+.side-group-links a span { font-size: 13px; font-weight: 500; }
+.side-group-links a .cat-glyph { display: inline-grid; place-items: center; width: 17px; font-size: 14px; font-weight: 600; flex-shrink: 0; }
+.side-group-links a:hover, .side-group-links a.is-active { background: var(--soft); color: var(--accent); }
+.side-group-links a.is-active { font-weight: 600; }
+
+.dark .side-group-summary { color: #d4d4d4; }
+.dark .side-group-summary:hover { background: #37373d; color: #ffffff; }
+.dark .side-group-links a { color: #cccccc; }
+.dark .side-group-links a:hover, .dark .side-group-links a.is-active { background: #37373d; color: #ffffff; }
+
+.side-bottom { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
+.side-user-chip { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 9px; border-radius: 11px; background: var(--bg); border: 1px solid var(--line); }
+.side-user-main { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; padding: 0 !important; border-radius: 8px; }
+.side-user-main:hover { background: transparent !important; color: var(--accent) !important; }
+.side-user-avatar { width: 30px; height: 30px; border-radius: 50%; overflow: hidden; flex-shrink: 0; display: grid; place-items: center; background: var(--soft); color: var(--accent); font-size: 12px; font-weight: 700; }
+.side-user-meta { display: grid; min-width: 0; line-height: 1.2; }
+.side-user-meta b { font-size: 12px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-user-meta small { font-size: 10px; color: var(--muted); font-weight: 500; }
+.side-user-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.side-icon-btn { width: 28px; height: 28px; padding: 0 !important; border-radius: 7px !important; display: grid !important; place-items: center; color: var(--muted) !important; font-size: 14px !important; }
+.side-icon-btn:hover, .side-icon-btn.is-active { background: var(--soft) !important; color: var(--accent) !important; }
+
+.dark .side-user-chip { background: #1e1e1e; border-color: #3c3c3c; }
+.dark .side-user-avatar { background: #333333; color: #d4d4d4; }
+.dark .side-user-meta b { color: #e2e2e2; }
+.dark .side-icon-btn { color: #a0a0a0 !important; }
+.dark .side-icon-btn:hover, .dark .side-icon-btn.is-active { background: #37373d !important; color: #ffffff !important; }
+
+@media(max-width:900px) and (min-width:641px) {
+  .side-group-summary { justify-content: center; padding: 7px 4px; font-size: 9px; letter-spacing: .3px; }
+  .side-group-summary span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side-group-chev { display: none; }
+  .side-group-links { padding: 2px 0; }
+  .side-group-links a { justify-content: center; padding: 10px 4px; }
+  .side-group-links a span:not(.cat-glyph) { display: none; }
+  .side-user-chip { flex-direction: column; padding: 7px 4px; gap: 6px; }
+  .side-user-meta { display: none; }
+  .side-user-main { justify-content: center; }
+  .side-user-actions { flex-direction: column; }
+}
+@media(max-width:640px) {
+  .side-group-links a span { display: inline; font-size: 13px; }
+}

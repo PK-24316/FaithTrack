@@ -3,7 +3,8 @@
 {% block content %}
 <div class="page-head">
   <div>
-    <p class="eyebrow">REFLECTION / TRENDS</p>
+    <a class="back-link" href="{{ url_for('home') }}">← Overview</a>
+    <p class="eyebrow">REFLECTION / INSIGHTS</p>
     <h1>Yearly graphs</h1>
     <p class="muted">A separate view of your activity over the year.</p>
   </div>
@@ -12,6 +13,12 @@
     <button type="button" data-chart-type="line" onclick="setChartType('line')">Line</button>
   </div>
 </div>
+
+<nav class="settings-tabs" aria-label="Insights views">
+  <a class="settings-tab" href="{{ url_for('review', year=year) }}">✦ Digest</a>
+  <a class="settings-tab active" href="{{ url_for('insights', year=year) }}">▥ Graphs</a>
+  <a class="settings-tab" href="{{ url_for('averages', year=year) }}">◷ Averages</a>
+</nav>
 
 <div class="year-picker">
   <a href="?year={{year-1}}">←</a>
