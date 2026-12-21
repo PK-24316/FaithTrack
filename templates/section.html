@@ -308,6 +308,15 @@
     </div>
 
     {% if rows %}
+      {% if category == 'Prayer' %}
+        {% set praying_cnt = rows|selectattr('status', 'equalto', 'praying')|list|length %}
+        {% set answered_cnt = rows|selectattr('status', 'equalto', 'answered')|list|length %}
+        <div class="status-filter-pills" role="group" aria-label="Filter prayers by status">
+          <button type="button" class="status-filter-pill active" data-status-filter="" onclick="setStatusFilter('', this)">All ({{ rows|length }})</button>
+          <button type="button" class="status-filter-pill" data-status-filter="praying" onclick="setStatusFilter('praying', this)">⏳ Praying ({{ praying_cnt }})</button>
+          <button type="button" class="status-filter-pill" data-status-filter="answered" onclick="setStatusFilter('answered', this)">✓ Answered ({{ answered_cnt }})</button>
+        </div>
+      {% endif %}
       <div class="records-filter-bar">
         <input type="search" id="recordSearch" placeholder="Search records &amp; notes…" oninput="filterRecords()" aria-label="Search records">
         <select id="recordKindFilter" onchange="filterRecords()" aria-label="Filter by type">
@@ -317,7 +326,7 @@
       </div>
       <div class="record-list" id="recordList">
         {% for r in rows %}
-          <article class="record" data-kind="{{ r.kind }}" data-search="{{ ((r.title or '') ~ ' ' ~ (r.person or '') ~ ' ' ~ (r.author or '') ~ ' ' ~ (r.building or '') ~ ' ' ~ (r.description or '') ~ ' ' ~ (r.notes or '') ~ ' ' ~ (r.learnings or '') ~ ' ' ~ (r.kind or '') ~ ' ' ~ (r.date|fmt_date))|lower }}">
+          <article class="record" data-kind="{{ r.kind }}" data-status="{{ r.status or '' }}" data-search="{{ ((r.title or '') ~ ' ' ~ (r.person or '') ~ ' ' ~ (r.author or '') ~ ' ' ~ (r.building or '') ~ ' ' ~ (r.description or '') ~ ' ' ~ (r.notes or '') ~ ' ' ~ (r.learnings or '') ~ ' ' ~ (r.kind or '') ~ ' ' ~ (r.date|fmt_date))|lower }}">
             <div class="record-date">{{r.date.strftime('%d')}}<small>{{r.date.strftime('%b')}}</small></div>
             <div class="record-info">
               <div class="record-title-row">
@@ -464,6 +473,7 @@
       <div class="notes-modal-learnings-body" id="notesModalLearnings"></div>
     </div>
     <div class="notes-modal-foot" id="notesModalFoot" hidden>
+      <button type="button" class="btn secondary" id="notesHintBtn" onclick="toggleVerseHint()">First-letter hint</button>
       <button type="button" class="btn secondary" id="notesPracticeBtn" onclick="toggleVersePractice()">Hide text to practice</button>
     </div>
   </div>
@@ -645,7 +655,10 @@
         <button type="button" class="btn secondary" onclick="shuffleVerseDeck()">Shuffle</button>
         <button type="button" class="btn secondary" onclick="stepVerseDeck(1)">Next →</button>
       </div>
-      <button type="button" class="btn primary" id="deckRevealBtn" onclick="toggleDeckReveal()">Reveal verse</button>
+      <div class="deck-nav">
+        <button type="button" class="btn secondary" id="deckHintBtn" onclick="toggleDeckHint()">First-letter hint</button>
+        <button type="button" class="btn primary" id="deckRevealBtn" onclick="toggleDeckReveal()">Reveal verse</button>
+      </div>
     </div>
   </div>
 </div>

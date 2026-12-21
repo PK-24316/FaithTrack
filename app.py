@@ -181,6 +181,70 @@ DAILY_VERSES = [
     ('The name of the LORD is a strong tower: the righteous runneth into it, and is safe.', 'PROVERBS 18:10'),
     ('If any of you lack wisdom, let him ask of God, that giveth to all men liberally.', 'JAMES 1:5'),
     ('Grace be unto you, and peace, from God our Father, and from the Lord Jesus Christ.', 'PHILIPPIANS 1:2'),
+    ('The LORD is nigh unto all them that call upon him, to all that call upon him in truth.', 'PSALM 145:18'),
+    ('In all thy ways acknowledge him, and he shall direct thy paths.', 'PROVERBS 3:6'),
+    ('My grace is sufficient for thee: for my strength is made perfect in weakness.', '2 CORINTHIANS 12:9'),
+    ('Casting all your care upon him; for he careth for you.', '1 PETER 5:7'),
+    ('Fear thou not; for I am with thee: be not dismayed; for I am thy God.', 'ISAIAH 41:10'),
+    ('Let your light so shine before men, that they may see your good works.', 'MATTHEW 5:16'),
+    ('The effectual fervent prayer of a righteous man availeth much.', 'JAMES 5:16'),
+    ('And whatsoever ye do, do it heartily, as to the Lord, and not unto men.', 'COLOSSIANS 3:23'),
+    ('Let the word of Christ dwell in you richly in all wisdom.', 'COLOSSIANS 3:16'),
+    ('For where two or three are gathered together in my name, there am I in the midst of them.', 'MATTHEW 18:20'),
+    ('But my God shall supply all your need according to his riches in glory by Christ Jesus.', 'PHILIPPIANS 4:19'),
+    ('Blessed are the pure in heart: for they shall see God.', 'MATTHEW 5:8'),
+    ('Give, and it shall be given unto you; good measure, pressed down, and shaken together.', 'LUKE 6:38'),
+    ('The LORD bless thee, and keep thee: the LORD make his face shine upon thee.', 'NUMBERS 6:24–25'),
+    ('Keep thy heart with all diligence; for out of it are the issues of life.', 'PROVERBS 4:23'),
+    ('This is the day which the LORD hath made; we will rejoice and be glad in it.', 'PSALM 118:24'),
+    ('O taste and see that the LORD is good: blessed is the man that trusteth in him.', 'PSALM 34:8'),
+    ('He healeth the broken in heart, and bindeth up their wounds.', 'PSALM 147:3'),
+    ('Come unto me, all ye that labour and are heavy laden, and I will give you rest.', 'MATTHEW 11:28'),
+    ('I am the vine, ye are the branches: He that abideth in me bringeth forth much fruit.', 'JOHN 15:5'),
+    ('Greater is he that is in you, than he that is in the world.', '1 JOHN 4:4'),
+    ('Ask, and it shall be given you; seek, and ye shall find; knock, and it shall be opened.', 'MATTHEW 7:7'),
+    ('The LORD is merciful and gracious, slow to anger, and plenteous in mercy.', 'PSALM 103:8'),
+    ('Walk in the Spirit, and ye shall not fulfil the lust of the flesh.', 'GALATIANS 5:16'),
+    ('Be ye doers of the word, and not hearers only, deceiving your own selves.', 'JAMES 1:22'),
+    ('And the peace of God, which passeth all understanding, shall keep your hearts and minds.', 'PHILIPPIANS 4:7'),
+    ('God is our refuge and strength, a very present help in trouble.', 'PSALM 46:1'),
+    ('The steps of a good man are ordered by the LORD: and he delighteth in his way.', 'PSALM 37:23'),
+    ('Rejoice in the Lord alway: and again I say, Rejoice.', 'PHILIPPIANS 4:4'),
+    ('Faith cometh by hearing, and hearing by the word of God.', 'ROMANS 10:17'),
+    ('If God be for us, who can be against us?', 'ROMANS 8:31'),
+    ('A merry heart doeth good like a medicine.', 'PROVERBS 17:22'),
+    ('Call unto me, and I will answer thee, and shew thee great and mighty things.', 'JEREMIAH 33:3'),
+    ('The LORD shall fight for you, and ye shall hold your peace.', 'EXODUS 14:14'),
+    ('He hath shewed thee, O man, what is good; to do justly, and to love mercy, and to walk humbly.', 'MICAH 6:8'),
+    ('For I know the thoughts that I think toward you, saith the LORD, thoughts of peace.', 'JEREMIAH 29:11'),
+    ('Let us therefore come boldly unto the throne of grace, that we may obtain mercy.', 'HEBREWS 4:16'),
+    ('Now faith is the substance of things hoped for, the evidence of things not seen.', 'HEBREWS 11:1'),
+    ('Wherefore seeing we also are compassed about with so great a cloud of witnesses, let us run with patience.', 'HEBREWS 12:1'),
+    ('Looking unto Jesus the author and finisher of our faith.', 'HEBREWS 12:2'),
+    ('For the word of God is quick, and powerful, and sharper than any twoedged sword.', 'HEBREWS 4:12'),
+    ('Every good gift and every perfect gift is from above, and cometh down from the Father of lights.', 'JAMES 1:17'),
+    ('Humble yourselves in the sight of the Lord, and he shall lift you up.', 'JAMES 4:10'),
+    ('Above all things have fervent charity among yourselves: for charity shall cover the multitude of sins.', '1 PETER 4:8'),
+    ('We love him, because he first loved us.', '1 JOHN 4:19'),
+    ('I have no greater joy than to hear that my children walk in truth.', '3 JOHN 1:4'),
+    ('Be thou faithful unto death, and I will give thee a crown of life.', 'REVELATION 2:10'),
+    ('The LORD is my rock, and my fortress, and my deliverer; my God, my strength.', 'PSALM 18:2'),
+    ('Teach me thy way, O LORD; I will walk in thy truth: unite my heart to fear thy name.', 'PSALM 86:11'),
+    ('So teach us to number our days, that we may apply our hearts unto wisdom.', 'PSALM 90:12'),
+    ('Enter into his gates with thanksgiving, and into his courts with praise.', 'PSALM 100:4'),
+    ('Blessed is the man that feareth the LORD, that delighteth greatly in his commandments.', 'PSALM 112:1'),
+    ('Search me, O God, and know my heart: try me, and know my thoughts.', 'PSALM 139:23'),
+    ('Iron sharpeneth iron; so a man sharpeneth the countenance of his friend.', 'PROVERBS 27:17'),
+    ('Where there is no vision, the people perish: but he that keepeth the law, happy is he.', 'PROVERBS 29:18'),
+    ('Wait on the LORD, and keep his way, and he shall exalt thee.', 'PSALM 37:34'),
+    ('For with God nothing shall be impossible.', 'LUKE 1:37'),
+    ('Peace I leave with you, my peace I give unto you: let not your heart be troubled.', 'JOHN 14:27'),
+    ('Go ye therefore, and teach all nations, baptizing them in the name of the Father, Son, and Holy Ghost.', 'MATTHEW 28:19'),
+    ('Be strong in the Lord, and in the power of his might.', 'EPHESIANS 6:10'),
+    ('For by grace are ye saved through faith; and that not of yourselves: it is the gift of God.', 'EPHESIANS 2:8'),
+    ('Let us consider one another to provoke unto love and to good works.', 'HEBREWS 10:24'),
+    ('The LORD shall preserve thy going out and thy coming in from this time forth, and even for evermore.', 'PSALM 121:8'),
+    ('The grace of our Lord Jesus Christ be with you all. Amen.', 'REVELATION 22:21'),
 ]
 
 class UserSettings(db.Model):
@@ -867,10 +931,11 @@ def build_target_progress(targets_rows, actual_map):
         pct = min(100, int(round((done / t.value) * 100))) if t.value else 0
         raw_pct = int(round((done / t.value) * 100)) if t.value else 0
         rem = max(0, t.value - done) if t.value else 0
+        canonical_metric = METRICS.get(t.category, (t.metric, ''))[0]
         entry = {
             'id': t.id,
             'category': t.category,
-            'metric': t.metric,
+            'metric': canonical_metric,
             'value': t.value,
             'done': done,
             'pct': pct,
@@ -881,6 +946,54 @@ def build_target_progress(targets_rows, actual_map):
         items.append(entry)
         by_cat[t.category] = entry
     return items, by_cat
+
+def sync_yearly_target_from_monthly(user_id, category, year):
+    """Roll up all monthly targets (month 1..12) for (category, year) into the yearly target (month=0)."""
+    monthly_rows = Target.query.filter(
+        Target.user_id == user_id,
+        Target.category == category,
+        Target.year == year,
+        Target.month > 0,
+    ).all()
+    yearly_rows = Target.query.filter_by(
+        user_id=user_id, category=category, year=year, month=0
+    ).order_by(Target.id.asc()).all()
+    canonical_metric = METRICS.get(category, ('count', ''))[0]
+
+    if monthly_rows:
+        total_val = round(sum(float(m.value or 0) for m in monthly_rows), 2)
+        if yearly_rows:
+            yt = yearly_rows[0]
+            yt.value = total_val
+            yt.metric = canonical_metric
+            for dup in yearly_rows[1:]:
+                db.session.delete(dup)
+        else:
+            db.session.add(Target(
+                user_id=user_id, category=category, metric=canonical_metric,
+                value=total_val, month=0, year=year,
+            ))
+        return total_val
+    return None
+
+def sync_all_yearly_targets_for_year(user_id, year):
+    """Ensure any category with monthly targets in `year` has a matching yearly target if none exists yet."""
+    monthly_cats = {
+        c for (c,) in db.session.query(Target.category).filter(
+            Target.user_id == user_id, Target.year == year, Target.month > 0
+        ).distinct().all()
+    }
+    existing_yearly_cats = {
+        c for (c,) in db.session.query(Target.category).filter(
+            Target.user_id == user_id, Target.year == year, Target.month == 0
+        ).distinct().all()
+    }
+    changed = False
+    for cat in monthly_cats - existing_yearly_cats:
+        if sync_yearly_target_from_monthly(user_id, cat, year) is not None:
+            changed = True
+    if changed:
+        db.session.commit()
 
 def compute_target_history(user_id, ref_year, ref_month, months_back=6):
     all_targets = Target.query.filter(Target.user_id == user_id, Target.month > 0).all()
@@ -974,6 +1087,7 @@ def home():
     t = totals(rows)
     month_totals = t if period == 'month' else totals(records_for('month', year, month))
     year_totals = t if period == 'year' else totals(records_for('year', year))
+    sync_all_yearly_targets_for_year(current_user.id, year)
     ts_month_rows = (Target.query.filter_by(user_id=current_user.id, month=month, year=year)
                      .order_by(Target.category.asc()).all())
     ts_year_rows = (Target.query.filter_by(user_id=current_user.id, month=0, year=year)
@@ -1841,14 +1955,20 @@ def targets():
             tid = request.form.get('target_id', type=int)
             t_row = Target.query.filter_by(id=tid, user_id=current_user.id).first()
             if t_row:
+                del_cat = t_row.category
+                del_yr = t_row.year
+                was_monthly = t_row.month > 0
                 db.session.delete(t_row)
+                db.session.flush()
+                if was_monthly:
+                    sync_yearly_target_from_monthly(current_user.id, del_cat, del_yr)
                 db.session.commit()
                 sync_push(current_user)
-                flash('Yearly target removed.' if scope == 'year' else 'Monthly target removed.', 'success')
+                flash('Yearly target removed.' if scope == 'year' else 'Monthly target removed and yearly target updated.', 'success')
             return redirect(url_for('targets', scope=scope, month=month, year=year))
 
         category = request.form['category']
-        metric = request.form['metric']
+        metric = METRICS.get(category, (request.form.get('metric', 'count'), ''))[0]
         value = float(request.form['value'])
 
         # One target per category per month/year (month=0 for yearly targets).
@@ -1864,9 +1984,18 @@ def targets():
         else:
             db.session.add(Target(user_id=current_user.id, category=category,
                                   metric=metric, value=value, month=target_month, year=year))
+        db.session.flush()
+        rolled_up = None
+        if scope == 'month':
+            rolled_up = sync_yearly_target_from_monthly(current_user.id, category, year)
         db.session.commit()
         sync_push(current_user)
-        flash('Yearly target saved.' if scope == 'year' else 'Monthly target saved.', 'success')
+        if scope == 'year':
+            flash('Yearly target saved.', 'success')
+        elif rolled_up is not None:
+            flash(f'Monthly target saved — {year} yearly target updated to {rolled_up:g}.', 'success')
+        else:
+            flash('Monthly target saved.', 'success')
         return redirect(url_for('targets', scope=scope, month=month, year=year))
 
     scope = request.args.get('scope', 'month')
@@ -1880,6 +2009,7 @@ def targets():
     if selected_category not in CATEGORIES:
         selected_category = CATEGORIES[0]
 
+    sync_all_yearly_targets_for_year(current_user.id, year)
     monthly_ts = (Target.query.filter_by(user_id=current_user.id, month=month, year=year)
                   .order_by(Target.category.asc()).all())
     yearly_ts = (Target.query.filter_by(user_id=current_user.id, month=0, year=year)
@@ -1899,14 +2029,19 @@ def targets():
                           .order_by(Target.category.asc()).all())
             for pt in prior_rows:
                 db.session.add(Target(
-                    user_id=current_user.id, category=pt.category, metric=pt.metric,
+                    user_id=current_user.id, category=pt.category, metric=METRICS.get(pt.category, (pt.metric, ''))[0],
                     value=pt.value, month=month, year=year
                 ))
+            db.session.flush()
+            for pt in prior_rows:
+                sync_yearly_target_from_monthly(current_user.id, pt.category, year)
             db.session.commit()
             monthly_ts = (Target.query.filter_by(user_id=current_user.id, month=month, year=year)
                           .order_by(Target.category.asc()).all())
+            yearly_ts = (Target.query.filter_by(user_id=current_user.id, month=0, year=year)
+                         .order_by(Target.category.asc()).all())
             prior_label = date(prior.year, prior.month, 1).strftime('%B %Y')
-            flash(f'Auto-copied monthly targets from {prior_label}.', 'success')
+            flash(f'Auto-copied monthly targets from {prior_label} and updated {year} yearly targets.', 'success')
 
     ts = yearly_ts if scope == 'year' else monthly_ts
     actual = totals(records_for('year' if scope == 'year' else 'month', year=year, month=month))
@@ -1919,6 +2054,33 @@ def targets():
                            selected_month=month, selected_year=year,
                            selected_category=selected_category,
                            target_history=target_history)
+
+@app.route('/verses/memorise-daily', methods=['POST'])
+@login_required
+def memorise_daily_verse():
+    s = get_user_settings(current_user)
+    v_text, v_ref = active_verse_for(s)
+    clean_ref = v_ref.split('·')[0].strip().title() if '·' in v_ref else v_ref.strip()
+    today = date.today()
+    existing = Record.query.filter_by(
+        user_id=current_user.id, category='Verses', title=clean_ref, date=today
+    ).first()
+    if existing:
+        flash(f'"{clean_ref}" is already in your memorised verses for today.', 'success')
+    else:
+        db.session.add(Record(
+            user_id=current_user.id,
+            category='Verses',
+            kind='Memorised',
+            title=clean_ref[:180],
+            author='KJV',
+            notes=v_text,
+            date=today,
+        ))
+        db.session.commit()
+        sync_push(current_user)
+        flash(f'Saved "{clean_ref}" to your Memorised verses!', 'success')
+    return redirect(url_for('home'))
 
 @app.route('/record/<int:rid>/toggle-implemented', methods=['POST'])
 @login_required

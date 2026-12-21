@@ -15,9 +15,14 @@
 {% if user_settings.show_verse %}
 <div class="verse">
   <div class="verse-mark">“</div>
-  <div>
+  <div class="verse-content">
     <p>{{active_verse_text|highlight_verse}}</p>
-    <small>{{active_verse_ref}}</small>
+    <div class="verse-foot">
+      <small>{{active_verse_ref}}</small>
+      <form method="post" action="{{ url_for('memorise_daily_verse') }}" class="inline-action-form">
+        <button type="submit" class="verse-memorise-btn" title="Save today's verse to Memorised verses">＋ Memorise this verse</button>
+      </form>
+    </div>
   </div>
 </div>
 {% endif %}

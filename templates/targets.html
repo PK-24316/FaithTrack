@@ -36,7 +36,7 @@
 <div class="two-col targets-layout">
   <section class="panel">
     <h2>{{ 'Set a yearly target' if scope == 'year' else 'Set a monthly target' }}</h2>
-    <p class="muted small">{{ 'Yearly targets are saved per calendar year and measured against your full-year records.' if scope == 'year' else 'Monthly targets are saved separately for each month.' }}</p>
+    <p class="muted small">{{ 'Yearly targets automatically roll up from your monthly targets for ' ~ selected_year ~ ', or you can set a custom annual goal below.' if scope == 'year' else 'Monthly targets are saved per month and automatically update your ' ~ selected_year ~ ' yearly target total.' }}</p>
     <form method="post" class="record-form">
       <input type="hidden" name="scope" value="{{ scope }}">
       <label>Area

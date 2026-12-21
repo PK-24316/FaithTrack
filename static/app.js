@@ -143,6 +143,11 @@ function setMetric(){
   metEl.value=map[catEl.value]||'count';
 }
 setMetric();
+function makeFirstLetterHint(text){
+  return (text||'').replace(/([A-Za-z])([A-Za-z'’-]*)/g,(_,first,rest)=>first+rest.replace(/[A-Za-z]/g,'_'));
+}
+let _notesRawVerse='';
+let _notesHintOn=false;
 function openNotesModal(btn){
   const modal=document.getElementById('notesModal');
   if(!modal||!btn)return;
@@ -153,10 +158,13 @@ function openNotesModal(btn){
   const learningsEl=document.getElementById('notesModalLearnings');
   const foot=document.getElementById('notesModalFoot');
   const pbtn=document.getElementById('notesPracticeBtn');
+  const hbtn=document.getElementById('notesHintBtn');
   if(title)title.textContent=btn.getAttribute('data-note-title')||'Notes';
   if(meta)meta.textContent=btn.getAttribute('data-note-meta')||'';
   const noteText=(btn.getAttribute('data-note-body')||'').trim();
   const learningsText=(btn.getAttribute('data-note-learnings')||'').trim();
+  _notesRawVerse=noteText;
+  _notesHintOn=false;
   if(body){
     body.textContent=noteText;
     body.hidden=!noteText;
@@ -169,13 +177,31 @@ function openNotesModal(btn){
   const canPractice=btn.getAttribute('data-note-practice')==='true';
   if(foot)foot.hidden=!canPractice;
   if(pbtn)pbtn.textContent='Hide text to practice';
+  if(hbtn)hbtn.textContent='First-letter hint';
   modal.hidden=false;
   document.body.style.overflow='hidden';
+}
+function toggleVerseHint(){
+  const body=document.getElementById('notesModalBody');
+  const hbtn=document.getElementById('notesHintBtn');
+  const pbtn=document.getElementById('notesPracticeBtn');
+  if(!body||!hbtn)return;
+  _notesHintOn=!_notesHintOn;
+  body.classList.remove('verse-blurred');
+  body.textContent=_notesHintOn?makeFirstLetterHint(_notesRawVerse):_notesRawVerse;
+  hbtn.textContent=_notesHintOn?'Show full verse':'First-letter hint';
+  if(pbtn)pbtn.textContent='Hide text to practice';
 }
 function toggleVersePractice(){
   const body=document.getElementById('notesModalBody');
   const pbtn=document.getElementById('notesPracticeBtn');
+  const hbtn=document.getElementById('notesHintBtn');
   if(!body||!pbtn)return;
+  if(_notesHintOn){
+    _notesHintOn=false;
+    body.textContent=_notesRawVerse;
+    if(hbtn)hbtn.textContent='First-letter hint';
+  }
   const hidden=body.classList.toggle('verse-blurred');
   pbtn.textContent=hidden?'Reveal verse':'Hide text to practice';
 }
@@ -185,6 +211,12 @@ function closeNotesModal(){
   modal.hidden=true;
   document.body.style.overflow='';
 }
+let _activeStatusFilter='';
+function setStatusFilter(status,btn){
+  _activeStatusFilter=status||'';
+  document.querySelectorAll('.status-filter-pill').forEach(b=>b.classList.toggle('active',b===btn));
+  filterRecords();
+}
 function filterRecords(){
   const q=(document.getElementById('recordSearch')?.value||'').trim().toLowerCase();
   const kind=document.getElementById('recordKindFilter')?.value||'';
@@ -192,8 +224,9 @@ function filterRecords(){
   let visible=0;
   rows.forEach(row=>{
     const matchesKind=!kind||row.getAttribute('data-kind')===kind;
+    const matchesStatus=!_activeStatusFilter||row.getAttribute('data-status')===_activeStatusFilter;
     const matchesQuery=!q||(row.getAttribute('data-search')||'').includes(q);
-    const show=matchesKind&&matchesQuery;
+    const show=matchesKind&&matchesStatus&&matchesQuery;
     row.style.display=show?'':'none';
     if(show)visible++;
   });
@@ -341,6 +374,7 @@ function closeQuickAdd(){
 }
 let verseDeckCards=[];
 let verseDeckIndex=0;
+let verseDeckHintOn=false;
 function renderVerseDeckCard(){
   if(!verseDeckCards.length)return;
   const card=verseDeckCards[verseDeckIndex];
@@ -348,10 +382,33 @@ function renderVerseDeckCard(){
   const ref=document.getElementById('deckCardRef');
   const body=document.getElementById('deckCardBody');
   const btn=document.getElementById('deckRevealBtn');
+  const hbtn=document.getElementById('deckHintBtn');
+  verseDeckHintOn=false;
   if(counter)counter.textContent=`CARD ${verseDeckIndex+1} OF ${verseDeckCards.length} · ${card.translation||'KJV'} · ${card.date||''}`;
   if(ref)ref.textContent=card.reference||'Verse';
   if(body){body.textContent=card.text||'';body.classList.add('verse-blurred');}
   if(btn)btn.textContent='Reveal verse';
+  if(hbtn)hbtn.textContent='First-letter hint';
+}
+function toggleDeckHint(){
+  if(!verseDeckCards.length)return;
+  const card=verseDeckCards[verseDeckIndex];
+  const body=document.getElementById('deckCardBody');
+  const btn=document.getElementById('deckRevealBtn');
+  const hbtn=document.getElementById('deckHintBtn');
+  if(!body||!hbtn)return;
+  verseDeckHintOn=!verseDeckHintOn;
+  if(verseDeckHintOn){
+    body.textContent=makeFirstLetterHint(card.text||'');
+    body.classList.remove('verse-blurred');
+    hbtn.textContent='Hide hint';
+    if(btn)btn.textContent='Reveal verse';
+  }else{
+    body.textContent=card.text||'';
+    body.classList.add('verse-blurred');
+    hbtn.textContent='First-letter hint';
+    if(btn)btn.textContent='Reveal verse';
+  }
 }
 function openVerseDeck(){
   const modal=document.getElementById('verseDeckModal');
@@ -386,7 +443,17 @@ function shuffleVerseDeck(){
 function toggleDeckReveal(){
   const body=document.getElementById('deckCardBody');
   const btn=document.getElementById('deckRevealBtn');
+  const hbtn=document.getElementById('deckHintBtn');
   if(!body||!btn)return;
+  const card=verseDeckCards[verseDeckIndex];
+  if(verseDeckHintOn&&card){
+    verseDeckHintOn=false;
+    body.textContent=card.text||'';
+    body.classList.remove('verse-blurred');
+    btn.textContent='Hide text';
+    if(hbtn)hbtn.textContent='First-letter hint';
+    return;
+  }
   const hidden=body.classList.toggle('verse-blurred');
   btn.textContent=hidden?'Reveal verse':'Hide text';
 }
