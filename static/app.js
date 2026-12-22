@@ -678,7 +678,7 @@ function refreshSwUrl(url){
     navigator.serviceWorker.controller.postMessage({type:'REFRESH_URL',url});
   }
 }
-const CACHE_WARMED_KEY='faithtrack-cache-warmed-v11';
+const CACHE_WARMED_KEY='faithtrack-cache-warmed-v12';
 function warmAllAppRoutes(force){
   if(!navigator.onLine)return;
   if(!document.getElementById('site-sidebar'))return;

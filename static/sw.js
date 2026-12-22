@@ -1,8 +1,8 @@
-const STATIC_CACHE = 'faithtrack-static-v11';
-const PAGE_CACHE = 'faithtrack-pages-v11';
+const STATIC_CACHE = 'faithtrack-static-v12';
+const PAGE_CACHE = 'faithtrack-pages-v12';
 const STATIC_ASSETS = [
-  '/static/style.css?v=20261222d',
-  '/static/app.js?v=20261222d',
+  '/static/style.css?v=20261222e',
+  '/static/app.js?v=20261222e',
   '/static/firebase-init.js',
   '/static/icons/icon-192.png',
   '/static/icons/icon-512.png',
@@ -77,12 +77,11 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
 
-  // Let POST/PUT/DELETE pass straight to network (offline queueing is handled in app.js)
   if (req.method !== 'GET') {
     return;
   }
 
-  // 1. Pure cache-first for static assets, fonts, and Chart.js CDN (zero network once cached)
+  // 1. Pure cache-first for static assets, fonts, and Chart.js CDN
   const isStatic =
     (url.origin === self.location.origin && (url.pathname.startsWith('/static/') || url.pathname.startsWith('/avatar/'))) ||
     url.hostname === 'fonts.googleapis.com' ||
@@ -110,7 +109,6 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin !== self.location.origin) return;
 
-  // Never cache auth/logout/export/ping routes
   if (NO_CACHE_PATHS.some((p) => url.pathname.startsWith(p))) {
     if (url.pathname.startsWith('/logout')) {
       event.waitUntil(caches.delete(PAGE_CACHE));
@@ -118,19 +116,17 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. Pure cache-first for signed-in HTML pages:
-  //    Serves directly from local cache with ZERO network requests during navigation.
-  //    Cache is only refreshed after mutations (add/edit/delete) or manual Sync/Refresh.
+  // 2. Pure cache-first (exact URL match) for signed-in HTML pages:
+  //    - Zero network calls when navigating cached URLs.
+  //    - Never serve the wrong query-string tab/month/scope from cache while online!
+  //    - Only fall back to ignoreSearch when genuinely offline.
   if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
     event.respondWith(
       caches.open(PAGE_CACHE).then(async (cache) => {
-        // Bypass cache only when explicitly requested via ?_sync=1
         const bypass = url.searchParams.has('_sync');
         if (!bypass) {
           const exactCached = await cache.match(req);
           if (exactCached) return exactCached;
-          const fallbackCached = await cache.match(req, { ignoreSearch: true });
-          if (fallbackCached) return fallbackCached;
         }
 
         try {
@@ -139,14 +135,11 @@ self.addEventListener('fetch', (event) => {
           const res = await fetch(req);
           if (res && res.ok && !res.redirected && (res.headers.get('content-type') || '').includes('text/html')) {
             cache.put(new Request(cleanUrl.toString(), { headers: { Accept: 'text/html' } }), res.clone());
-            if (cleanUrl.search) {
-              cache.put(new Request(cleanUrl.pathname, { headers: { Accept: 'text/html' } }), res.clone()).catch(() => {});
-            }
           }
           return res;
         } catch (e) {
-          const homeCached = await cache.match('/');
-          if (homeCached) return homeCached;
+          const offlineFallback = (await cache.match(req, { ignoreSearch: true })) || (await cache.match('/'));
+          if (offlineFallback) return offlineFallback;
           return new Response(
             '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FaithTrack · Offline</title><body style="font-family:system-ui,sans-serif;padding:40px;max-width:460px;margin:auto;text-align:center"><h2>You are offline</h2><p>This page has not been cached on this device yet. Reconnect once to cache all tabs for instant offline access.</p><p><a href="/">Back to Overview</a></p></body>',
             { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
