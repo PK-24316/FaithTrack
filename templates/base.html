@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap">
-  <link rel="stylesheet" href="{{ url_for('static',filename='style.css', v='20261222c') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='style.css', v='20261222d') }}">
   {% block head_extra %}{% endblock %}
 </head>
 <body>
@@ -202,7 +202,7 @@
   </div>
   <div class="offline-toast" id="offlineToast" role="status" aria-live="polite" hidden></div>
   <script id="quickAddKindsData" type="application/json">{{ quick_add_kinds|tojson }}</script>
-  <script src="{{url_for('static',filename='app.js', v='20261222c')}}"></script>
+  <script src="{{url_for('static',filename='app.js', v='20261222d')}}"></script>
   <script type="module" src="{{url_for('static',filename='firebase-init.js')}}"></script>
 </body>
 </html>

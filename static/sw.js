@@ -1,8 +1,8 @@
-const STATIC_CACHE = 'faithtrack-static-v10';
-const PAGE_CACHE = 'faithtrack-pages-v10';
+const STATIC_CACHE = 'faithtrack-static-v11';
+const PAGE_CACHE = 'faithtrack-pages-v11';
 const STATIC_ASSETS = [
-  '/static/style.css?v=20261222c',
-  '/static/app.js?v=20261222c',
+  '/static/style.css?v=20261222d',
+  '/static/app.js?v=20261222d',
   '/static/firebase-init.js',
   '/static/icons/icon-192.png',
   '/static/icons/icon-512.png',

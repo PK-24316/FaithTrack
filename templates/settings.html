@@ -10,14 +10,13 @@
 </div>
 
 <nav class="settings-tabs" aria-label="Settings sections">
-  <a class="settings-tab {{ 'active' if active_tab == 'profile' }}" href="{{ url_for('settings', tab='profile') }}">♙ My profile</a>
-  <a class="settings-tab {{ 'active' if active_tab == 'appearance' }}" href="{{ url_for('settings', tab='appearance') }}">◐ Appearance</a>
-  <a class="settings-tab {{ 'active' if active_tab == 'preferences' }}" href="{{ url_for('settings', tab='preferences') }}">✦ Journal preferences</a>
-  <a class="settings-tab {{ 'active' if active_tab == 'data' }}" href="{{ url_for('settings', tab='data') }}">⤓ Data &amp; account</a>
+  <a class="settings-tab {{ 'active' if active_tab == 'profile' }}" data-settings-tab="profile" href="{{ url_for('settings', tab='profile') }}" onclick="return switchSettingsTab('profile', event)">♙ My profile</a>
+  <a class="settings-tab {{ 'active' if active_tab == 'appearance' }}" data-settings-tab="appearance" href="{{ url_for('settings', tab='appearance') }}" onclick="return switchSettingsTab('appearance', event)">◐ Appearance</a>
+  <a class="settings-tab {{ 'active' if active_tab == 'preferences' }}" data-settings-tab="preferences" href="{{ url_for('settings', tab='preferences') }}" onclick="return switchSettingsTab('preferences', event)">✦ Journal preferences</a>
+  <a class="settings-tab {{ 'active' if active_tab == 'data' }}" data-settings-tab="data" href="{{ url_for('settings', tab='data') }}" onclick="return switchSettingsTab('data', event)">⤓ Data &amp; account</a>
 </nav>
 
-{% if active_tab == 'profile' %}
-<div class="settings-stack">
+<div class="settings-stack" data-settings-panel="profile" {{ 'hidden' if active_tab != 'profile' }}>
 <section class="panel settings-panel">
   <div class="panel-head">
     <div>
@@ -86,8 +85,7 @@
 </section>
 </div>
 
-{% elif active_tab == 'appearance' %}
-<div class="settings-stack">
+<div class="settings-stack" data-settings-panel="appearance" {{ 'hidden' if active_tab != 'appearance' }}>
   <section class="panel settings-panel">
     <div class="panel-head">
       <div>
@@ -164,8 +162,7 @@
   </section>
 </div>
 
-{% elif active_tab == 'preferences' %}
-<div class="settings-stack">
+<div class="settings-stack" data-settings-panel="preferences" {{ 'hidden' if active_tab != 'preferences' }}>
   <section class="panel settings-panel">
     <div class="panel-head">
       <div>
@@ -313,8 +310,7 @@
   </section>
 </div>
 
-{% elif active_tab == 'data' %}
-<div class="settings-stack">
+<div class="settings-stack" data-settings-panel="data" {{ 'hidden' if active_tab != 'data' }}>
   <section class="panel settings-panel">
     <div class="panel-head">
       <div>
@@ -426,5 +422,4 @@
     {% endif %}
   </section>
 </div>
-{% endif %}
 {% endblock %}

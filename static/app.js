@@ -576,8 +576,34 @@ window.addEventListener('pageshow',()=>{
   if(bar)bar.classList.remove('is-active');
 });
 
+function switchSettingsTab(tab,e){
+  const panels=document.querySelectorAll('[data-settings-panel]');
+  if(!panels.length)return true;
+  if(e){e.preventDefault();}
+  panels.forEach(p=>{p.hidden=p.getAttribute('data-settings-panel')!==tab;});
+  document.querySelectorAll('[data-settings-tab]').forEach(a=>{
+    a.classList.toggle('active',a.getAttribute('data-settings-tab')===tab);
+  });
+  try{
+    const u=new URL(location.href);
+    u.searchParams.set('tab',tab);
+    history.replaceState(null,'',u.pathname+u.search);
+  }catch(err){}
+  return false;
+}
+(function syncInitialSettingsTab(){
+  const panels=document.querySelectorAll('[data-settings-panel]');
+  if(!panels.length)return;
+  try{
+    const tab=new URLSearchParams(location.search).get('tab');
+    if(tab&&['profile','appearance','preferences','data'].includes(tab)){
+      switchSettingsTab(tab);
+    }
+  }catch(e){}
+})();
+
 // Instant local navigation feedback (no network prefetch on hover)
-document.querySelectorAll('.sidebar a, .stat-card, .settings-tab, .footer-links a, .topbar-targets-btn, .overview-target-card').forEach(a=>{
+document.querySelectorAll('.sidebar a, .stat-card, .footer-links a, .topbar-targets-btn, .overview-target-card').forEach(a=>{
   a.addEventListener('click',e=>{
     if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey)return;
     if(a.getAttribute('href')&&!a.getAttribute('href').startsWith('#'))startNavProgress();
@@ -652,7 +678,7 @@ function refreshSwUrl(url){
     navigator.serviceWorker.controller.postMessage({type:'REFRESH_URL',url});
   }
 }
-const CACHE_WARMED_KEY='faithtrack-cache-warmed-v10';
+const CACHE_WARMED_KEY='faithtrack-cache-warmed-v11';
 function warmAllAppRoutes(force){
   if(!navigator.onLine)return;
   if(!document.getElementById('site-sidebar'))return;
