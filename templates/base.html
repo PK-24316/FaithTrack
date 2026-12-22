@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap">
-  <link rel="stylesheet" href="{{ url_for('static',filename='style.css', v='20261222') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='style.css', v='20261222c') }}">
   {% block head_extra %}{% endblock %}
 </head>
 <body>
@@ -111,7 +111,7 @@
     </div>
   </aside>
   <main class="main">
-    <header class="topbar"><div class="topbar-left"><button class="sidebar-collapse-toggle" type="button" aria-label="Hide sidebar" aria-pressed="false" aria-controls="site-sidebar" onclick="toggleSidebarCollapse()">◧ <span>Hide sidebar</span></button><div class="mobile-brand">✦ FaithTrack</div></div><div class="top-right"><button type="button" class="topbar-quick-add-btn" onclick="openQuickAdd()" title="Quickly add a record from anywhere">＋ <span>Quick add</span></button><a class="topbar-search-btn {{ 'is-active' if request.endpoint == 'global_search' }}" href="{{ url_for('global_search') }}" title="Search all records & notes" aria-label="Search">⌕</a><a class="topbar-targets-btn {{ 'is-active' if request.endpoint == 'targets' }}" href="{{ url_for('targets') }}" title="View and manage your monthly targets"><span class="targets-btn-icon" aria-hidden="true">◎</span><span>Targets</span>{% if topbar_targets.total > 0 %}<span class="targets-btn-badge">{{ topbar_targets.met }}/{{ topbar_targets.total }}</span>{% endif %}</a><a class="profile-link" href="{{ url_for('settings') }}">Settings</a><span class="muted">{{current_user.name}}</span><a class="avatar" href="{{ url_for('settings', tab='profile') }}" aria-label="Settings">{% if user_avatar_url %}<img class="avatar-img" src="{{ user_avatar_url }}" alt="{{ current_user.name }}">{% else %}{{current_user.name[:1]|upper}}{% endif %}</a></div></header>
+    <header class="topbar"><div class="topbar-left"><button class="sidebar-collapse-toggle" type="button" aria-label="Hide sidebar" aria-pressed="false" aria-controls="site-sidebar" onclick="toggleSidebarCollapse()">◧ <span>Hide sidebar</span></button><div class="mobile-brand">✦ FaithTrack</div></div><div class="top-right"><button type="button" class="net-status-pill" id="netStatusPill" hidden onclick="flushOfflineQueue(true)" title="Connection &amp; offline sync status"></button><button type="button" class="topbar-search-btn" id="manualSyncBtn" onclick="manualSyncAndRefresh()" title="Sync latest data from cloud &amp; refresh offline cache" aria-label="Sync and refresh">↻</button><button type="button" class="topbar-quick-add-btn" onclick="openQuickAdd()" title="Quickly add a record from anywhere">＋ <span>Quick add</span></button><a class="topbar-search-btn {{ 'is-active' if request.endpoint == 'global_search' }}" href="{{ url_for('global_search') }}" title="Search all records & notes" aria-label="Search">⌕</a><a class="topbar-targets-btn {{ 'is-active' if request.endpoint == 'targets' }}" href="{{ url_for('targets') }}" title="View and manage your monthly targets"><span class="targets-btn-icon" aria-hidden="true">◎</span><span>Targets</span>{% if topbar_targets.total > 0 %}<span class="targets-btn-badge">{{ topbar_targets.met }}/{{ topbar_targets.total }}</span>{% endif %}</a><a class="profile-link" href="{{ url_for('settings') }}">Settings</a><span class="muted">{{current_user.name}}</span><a class="avatar" href="{{ url_for('settings', tab='profile') }}" aria-label="Settings">{% if user_avatar_url %}<img class="avatar-img" src="{{ user_avatar_url }}" alt="{{ current_user.name }}">{% else %}{{current_user.name[:1]|upper}}{% endif %}</a></div></header>
     <div class="content">
       {% with messages=get_flashed_messages(with_categories=true) %}{% for cat,msg in messages %}<div class="flash {{cat}}">{{msg}}</div>{% endfor %}{% endwith %}
       {% block content %}{% endblock %}
@@ -200,8 +200,9 @@
       </form>
     </div>
   </div>
+  <div class="offline-toast" id="offlineToast" role="status" aria-live="polite" hidden></div>
   <script id="quickAddKindsData" type="application/json">{{ quick_add_kinds|tojson }}</script>
-  <script src="{{url_for('static',filename='app.js', v='20261222')}}"></script>
+  <script src="{{url_for('static',filename='app.js', v='20261222c')}}"></script>
   <script type="module" src="{{url_for('static',filename='firebase-init.js')}}"></script>
 </body>
 </html>

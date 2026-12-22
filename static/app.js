@@ -273,10 +273,34 @@ async function toggleBibleBook(btn){
   if(!btn)return;
   const book=btn.getAttribute('data-book');
   if(!book)return;
+  const applyOptimistic=()=>{
+    btn.classList.toggle('is-done');
+    const allBtns=document.querySelectorAll('.bible-book-pill');
+    const doneTotal=document.querySelectorAll('.bible-book-pill.is-done').length;
+    const testaments=document.querySelectorAll('.bible-testament');
+    const otDone=testaments[0]?testaments[0].querySelectorAll('.bible-book-pill.is-done').length:0;
+    const ntDone=testaments[1]?testaments[1].querySelectorAll('.bible-book-pill.is-done').length:0;
+    const pct=Math.round((doneTotal/66)*100);
+    const badge=document.getElementById('bibleTotalBadge');
+    const bar=document.getElementById('bibleBooksBar');
+    const ot=document.getElementById('otCount');
+    const nt=document.getElementById('ntCount');
+    if(badge&&allBtns.length)badge.textContent=`${doneTotal} / 66 books (${pct}%)`;
+    if(bar)bar.style.width=`${pct}%`;
+    if(ot)ot.textContent=String(otDone);
+    if(nt)nt.textContent=String(ntDone);
+  };
+  if(!navigator.onLine){
+    applyOptimistic();
+    enqueueOfflineOp({type:'json',url:'/bible/toggle-book',payload:{book},label:`Bible book: ${book}`});
+    showOfflineToast(`Saved "${book}" offline — will sync when online.`);
+    return;
+  }
   btn.disabled=true;
   try{
     const res=await fetch('/bible/toggle-book',{
       method:'POST',
+      credentials:'same-origin',
       headers:{'Content-Type':'application/json','X-Requested-With':'fetch'},
       body:JSON.stringify({book}),
     });
@@ -292,11 +316,13 @@ async function toggleBibleBook(btn){
       if(bar)bar.style.width=`${pct}%`;
       if(ot)ot.textContent=String(data.ot_completed);
       if(nt)nt.textContent=String(data.nt_completed);
-      if(navigator.serviceWorker&&navigator.serviceWorker.controller){
-        navigator.serviceWorker.controller.postMessage('CLEAR_PAGE_CACHE');
-      }
+      refreshSwUrl('/Bible');
     }
-  }catch(e){}finally{
+  }catch(e){
+    applyOptimistic();
+    enqueueOfflineOp({type:'json',url:'/bible/toggle-book',payload:{book},label:`Bible book: ${book}`});
+    showOfflineToast(`Saved "${book}" offline — will sync when online.`);
+  }finally{
     btn.disabled=false;
   }
 }
@@ -550,33 +576,244 @@ window.addEventListener('pageshow',()=>{
   if(bar)bar.classList.remove('is-active');
 });
 
-// Prefetch internal navigation links on hover / touchstart to warm the Service Worker cache
-const _prefetchedUrls=new Set();
-function prefetchLink(a){
-  if(!a||!a.href)return;
-  try{
-    const u=new URL(a.href,location.origin);
-    if(u.origin!==location.origin)return;
-    if(u.pathname.startsWith('/logout')||u.pathname.startsWith('/settings/export'))return;
-    const key=u.pathname+u.search;
-    if(_prefetchedUrls.has(key))return;
-    _prefetchedUrls.add(key);
-    fetch(key,{credentials:'same-origin',headers:{'Accept':'text/html'}}).catch(()=>{});
-  }catch(e){}
-}
+// Instant local navigation feedback (no network prefetch on hover)
 document.querySelectorAll('.sidebar a, .stat-card, .settings-tab, .footer-links a, .topbar-targets-btn, .overview-target-card').forEach(a=>{
-  a.addEventListener('pointerenter',()=>prefetchLink(a),{passive:true});
-  a.addEventListener('touchstart',()=>prefetchLink(a),{passive:true});
   a.addEventListener('click',e=>{
     if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey)return;
     if(a.getAttribute('href')&&!a.getAttribute('href').startsWith('#'))startNavProgress();
   });
 });
 
-// Instant visual feedback on all POST forms + optimistic fade-out on record deletion
+// Offline-first engine: background route warming, offline write queue, and auto-sync
+const OFFLINE_QUEUE_KEY='faithtrack-offline-queue';
+const CORE_APP_ROUTES=[
+  '/','/Finance','/Prayer','/Fasting','/Bible','/Verses',
+  '/Ministry','/Messages','/Books','/Gratitude','/Trips',
+  '/targets','/targets?scope=year','/actions','/review','/insights','/averages','/search','/settings'
+];
+let _toastTimer=null;
+let _flushingQueue=false;
+
+function getOfflineQueue(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY)||'[]');
+    return Array.isArray(raw)?raw:[];
+  }catch(e){return [];}
+}
+function saveOfflineQueue(list){
+  try{localStorage.setItem(OFFLINE_QUEUE_KEY,JSON.stringify(list));}catch(e){}
+  updateNetStatusUI();
+}
+function enqueueOfflineOp(op){
+  const q=getOfflineQueue();
+  q.push(Object.assign({id:Date.now()+'-'+Math.random().toString(36).slice(2,7),createdAt:new Date().toISOString()},op));
+  saveOfflineQueue(q);
+}
+function showOfflineToast(msg){
+  const el=document.getElementById('offlineToast');
+  if(!el)return;
+  el.textContent=msg;
+  el.hidden=false;
+  if(_toastTimer)clearTimeout(_toastTimer);
+  _toastTimer=window.setTimeout(()=>{el.hidden=true;},3600);
+}
+function updateNetStatusUI(mode){
+  const pill=document.getElementById('netStatusPill');
+  if(!pill)return;
+  const count=getOfflineQueue().length;
+  pill.classList.remove('is-offline','is-syncing','is-synced');
+  if(mode==='syncing'){
+    pill.textContent=`↻ Syncing ${count||''}…`.trim();
+    pill.classList.add('is-syncing');
+    pill.hidden=false;
+    return;
+  }
+  if(mode==='synced'){
+    pill.textContent='✓ Synced';
+    pill.classList.add('is-synced');
+    pill.hidden=false;
+    window.setTimeout(()=>updateNetStatusUI(),2800);
+    return;
+  }
+  if(!navigator.onLine){
+    pill.textContent=count?`● Offline · ${count} queued`:'● Offline';
+    pill.classList.add('is-offline');
+    pill.hidden=false;
+  }else if(count>0){
+    pill.textContent=`↻ Sync ${count} pending`;
+    pill.classList.add('is-syncing');
+    pill.hidden=false;
+  }else{
+    pill.hidden=true;
+  }
+}
+function refreshSwUrl(url){
+  if(navigator.serviceWorker&&navigator.serviceWorker.controller){
+    navigator.serviceWorker.controller.postMessage({type:'REFRESH_URL',url});
+  }
+}
+const CACHE_WARMED_KEY='faithtrack-cache-warmed-v10';
+function warmAllAppRoutes(force){
+  if(!navigator.onLine)return;
+  if(!document.getElementById('site-sidebar'))return;
+  try{
+    if(!force&&localStorage.getItem(CACHE_WARMED_KEY)==='1')return;
+    localStorage.setItem(CACHE_WARMED_KEY,'1');
+  }catch(e){}
+  const send=(sw)=>{
+    if(sw)sw.postMessage({type:'WARM_ROUTES',urls:CORE_APP_ROUTES});
+  };
+  if(navigator.serviceWorker){
+    if(navigator.serviceWorker.controller){
+      send(navigator.serviceWorker.controller);
+    }else{
+      navigator.serviceWorker.ready.then(reg=>send(reg.active)).catch(()=>{});
+    }
+  }
+}
+async function manualSyncAndRefresh(){
+  if(!navigator.onLine){
+    showOfflineToast('You are offline — connect to the internet to sync.');
+    return;
+  }
+  const btn=document.getElementById('manualSyncBtn');
+  if(btn)btn.classList.add('is-loading');
+  try{
+    await flushOfflineQueue(true);
+    warmAllAppRoutes(true);
+    showOfflineToast('✓ Synced latest data & refreshed offline cache.');
+    const u=new URL(location.href);
+    u.searchParams.set('_sync','1');
+    window.setTimeout(()=>location.replace(u.toString()),450);
+  }finally{
+    if(btn)btn.classList.remove('is-loading');
+  }
+}
+async function flushOfflineQueue(manual){
+  if(_flushingQueue)return;
+  const queue=getOfflineQueue();
+  if(!queue.length){
+    updateNetStatusUI();
+    return;
+  }
+  if(!navigator.onLine){
+    updateNetStatusUI();
+    if(manual)showOfflineToast('Still offline — your changes are safely queued.');
+    return;
+  }
+  _flushingQueue=true;
+  updateNetStatusUI('syncing');
+  try{
+    const ping=await fetch('/api/ping',{cache:'no-store',credentials:'same-origin'});
+    if(!ping.ok)throw new Error('offline');
+  }catch(e){
+    _flushingQueue=false;
+    updateNetStatusUI();
+    if(manual)showOfflineToast('Server unreachable — changes remain queued.');
+    return;
+  }
+  let synced=0;
+  const remaining=[];
+  for(let i=0;i<queue.length;i++){
+    const op=queue[i];
+    try{
+      let res;
+      if(op.type==='json'){
+        res=await fetch(op.url,{
+          method:'POST',
+          credentials:'same-origin',
+          headers:{'Content-Type':'application/json','X-Requested-With':'fetch'},
+          body:JSON.stringify(op.payload||{}),
+        });
+      }else{
+        const params=new URLSearchParams();
+        (op.fields||[]).forEach(([k,v])=>params.append(k,v));
+        res=await fetch(op.url,{
+          method:'POST',
+          credentials:'same-origin',
+          headers:{'Content-Type':'application/x-www-form-urlencoded'},
+          body:params.toString(),
+        });
+      }
+      if(res&&(res.ok||res.status<500)){
+        synced++;
+      }else{
+        remaining.push(op);
+      }
+    }catch(err){
+      remaining.push(...queue.slice(i));
+      break;
+    }
+  }
+  saveOfflineQueue(remaining);
+  _flushingQueue=false;
+  if(synced>0){
+    updateNetStatusUI('synced');
+    showOfflineToast(`✓ Synced ${synced} offline ${synced===1?'change':'changes'} to FaithTrack.`);
+    warmAllAppRoutes(true);
+    if(!remaining.length&&document.querySelector('.record.is-queued')){
+      window.setTimeout(()=>location.reload(),900);
+    }
+  }else{
+    updateNetStatusUI();
+  }
+}
+function appendOptimisticRecord(form,entries){
+  const list=document.getElementById('recordList');
+  if(!list)return;
+  const map=Object.fromEntries(entries);
+  const title=map.title||map.person||map.description||map.kind||'New record';
+  const recDate=map.date||new Date().toISOString().slice(0,10);
+  const dObj=new Date(recDate+'T00:00:00');
+  const day=isNaN(dObj)?'--':String(dObj.getDate()).padStart(2,'0');
+  const mon=isNaN(dObj)?'':dObj.toLocaleString('en',{month:'short'});
+  const art=document.createElement('article');
+  art.className='record is-queued';
+  art.innerHTML=`<div class="record-date">${day}<small>${mon}</small></div><div class="record-info"><div class="record-title-row"><b></b><span class="status-pill status-praying">⏳ Queued offline</span></div><span></span></div>`;
+  art.querySelector('b').textContent=title;
+  art.querySelector('.record-info > span').textContent=`${recDate} · ${map.kind||'Entry'} · Will sync automatically when online`;
+  list.prepend(art);
+}
+
+// Instant visual feedback on all POST forms + offline queueing when offline
 document.querySelectorAll('form[method="post"]').forEach(form=>{
   form.addEventListener('submit',e=>{
     if(e.defaultPrevented)return;
+    const actionUrl=new URL(form.getAttribute('action')||location.href,location.origin);
+    const isFileForm=(form.getAttribute('enctype')||'').includes('multipart');
+    const isAuthOrDanger=['/login','/register','/verify-email','/forgot-password','/settings/delete-account','/settings/reset-records'].some(p=>actionUrl.pathname.startsWith(p));
+
+    if(!navigator.onLine&&!isFileForm&&!isAuthOrDanger){
+      e.preventDefault();
+      const fd=new FormData(form);
+      const entries=[];
+      fd.forEach((v,k)=>{if(typeof v==='string')entries.push([k,v]);});
+      enqueueOfflineOp({type:'form',url:actionUrl.pathname+actionUrl.search,fields:entries});
+
+      const rec=form.closest('.record');
+      if(rec&&form.querySelector('.delete-btn')){
+        rec.classList.add('is-deleting');
+        window.setTimeout(()=>rec.remove(),220);
+      }else if(actionUrl.pathname.includes('/toggle-implemented')){
+        const btn=form.querySelector('button');
+        const card=form.closest('.action-item-card, .learnings-preview');
+        if(btn)btn.classList.toggle('is-done');
+        if(card)card.classList.toggle('is-implemented');
+      }else if(actionUrl.pathname.startsWith('/add/')){
+        if(form.id==='quickAddForm')closeQuickAdd();
+        else appendOptimisticRecord(form,entries);
+        form.reset();
+        const di=form.querySelector('input[type="date"]');
+        if(di)di.value=new Date().toISOString().slice(0,10);
+      }else if(form.id==='editRecordForm'){
+        closeEditModal();
+      }
+      showOfflineToast('Saved offline — will sync automatically when you are back online.');
+      return;
+    }
+
+    // Online submit: mark cache to refresh with new data after redirect
+    try{localStorage.removeItem(CACHE_WARMED_KEY);}catch(err){}
     if(navigator.serviceWorker&&navigator.serviceWorker.controller){
       navigator.serviceWorker.controller.postMessage('CLEAR_PAGE_CACHE');
     }
@@ -592,8 +829,22 @@ document.querySelectorAll('form[method="post"]').forEach(form=>{
   });
 });
 
+window.addEventListener('online',()=>{
+  updateNetStatusUI();
+  flushOfflineQueue(false);
+  warmAllAppRoutes(true);
+});
+window.addEventListener('offline',()=>{
+  updateNetStatusUI();
+  showOfflineToast('You are offline — navigation stays instant and new changes will sync later.');
+});
+updateNetStatusUI();
+
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('/sw.js').catch(()=>{});
+    navigator.serviceWorker.register('/sw.js').then(()=>{
+      flushOfflineQueue(false);
+      window.setTimeout(()=>warmAllAppRoutes(false),800);
+    }).catch(()=>{});
   });
 }
