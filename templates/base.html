@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap">
-  <link rel="stylesheet" href="{{ url_for('static',filename='style.css', v='20261221c') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='style.css', v='20261222') }}">
   {% block head_extra %}{% endblock %}
 </head>
 <body>
@@ -158,6 +158,9 @@
         <label id="qaHoursWrap" hidden>Hours
           <input type="number" name="hours" id="qaHours" step="0.25" min="0" placeholder="e.g. 1.5">
         </label>
+        <label id="qaStatusWrap" hidden><span id="qaStatusLabel">Status</span>
+          <select name="status" id="qaStatus"></select>
+        </label>
         <div class="inline-two" id="qaFastingWrap" hidden>
           <label>Duration
             <input type="number" name="duration" id="qaDuration" step="0.25" min="0.25" placeholder="e.g. 16">
@@ -198,7 +201,7 @@
     </div>
   </div>
   <script id="quickAddKindsData" type="application/json">{{ quick_add_kinds|tojson }}</script>
-  <script src="{{url_for('static',filename='app.js', v='20261221c')}}"></script>
+  <script src="{{url_for('static',filename='app.js', v='20261222')}}"></script>
   <script type="module" src="{{url_for('static',filename='firebase-init.js')}}"></script>
 </body>
 </html>

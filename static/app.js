@@ -336,6 +336,24 @@ function updateQuickAddFields(){
   show('qaNotesWrap',cat!=='Finance'&&cat!=='Ministry','qaNotes',cat==='Verses');
   show('qaLearningsWrap',['Trips','Messages','Books'].includes(cat),'qaLearnings',false);
 
+  const statusWrap=document.getElementById('qaStatusWrap');
+  const statusEl=document.getElementById('qaStatus');
+  const statusLbl=document.getElementById('qaStatusLabel');
+  if(statusWrap&&statusEl){
+    if(cat==='Prayer'){
+      statusWrap.hidden=false;
+      if(statusLbl)statusLbl.textContent='Prayer status';
+      statusEl.replaceChildren(...[['','General prayer'],['praying','Praying (ongoing request)'],['answered','Answered']].map(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;return o;}));
+    }else if(cat==='Books'){
+      statusWrap.hidden=false;
+      if(statusLbl)statusLbl.textContent='Reading status';
+      statusEl.replaceChildren(...[['reading','Currently reading'],['finished','Finished']].map(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;return o;}));
+    }else{
+      statusWrap.hidden=true;
+      statusEl.replaceChildren();
+    }
+  }
+
   const titleLbl=document.getElementById('qaTitleLabel');
   const titleInp=document.getElementById('qaTitle');
   const bldLbl=document.getElementById('qaBuildingLabel');

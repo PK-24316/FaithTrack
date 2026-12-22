@@ -68,7 +68,7 @@
             {% if cat_streak >= 2 %}<span class="cat-streak-badge" title="Consecutive months hitting this target">✦ {{ cat_streak }} mo</span>{% endif %}
           </div>
           <div class="progress-label-right">
-            <span>{% if t.category == 'Finance' and user_settings.privacy_mode %}•••• / ••••{% else %}{{'{:g}'.format(done)}} / {{'{:g}'.format(t.value)}}{% endif %} · {{ '✓ ' if pct >= 100 }}{{ capped }}%</span>
+            <span>{% if t.category == 'Finance' and user_settings.privacy_mode %}•••• / ••••{% else %}{{'{:g}'.format(done)}} / {{'{:g}'.format(t.value)}}{% if t.category in ('Prayer', 'Fasting') %} hrs{% elif t.category == 'Bible' %} ch.{% elif t.category == 'Finance' %} {{ user_settings.currency }}{% endif %}{% endif %} · {{ '✓ ' if pct >= 100 }}{{ capped }}%</span>
             <form method="post" class="target-delete-form" onsubmit="return confirm('Remove this target?');">
               <input type="hidden" name="action" value="delete">
               <input type="hidden" name="scope" value="{{ scope }}">

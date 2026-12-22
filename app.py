@@ -1655,11 +1655,30 @@ def import_data():
             db.session.add(Target(user_id=current_user.id, category=cat, metric=metric, value=val, month=mo, year=yr))
             imported_targets += 1
 
+    imported_books = 0
+    if isinstance(payload.get('bible_books'), list):
+        valid_books = set(BIBLE_BOOKS_OT + BIBLE_BOOKS_NT)
+        existing_books = {b.book_name for b in BibleBookProgress.query.filter_by(user_id=current_user.id).all()}
+        for item in payload['bible_books']:
+            bname = item.get('book_name') if isinstance(item, dict) else (item if isinstance(item, str) else None)
+            if not bname or bname not in valid_books or bname in existing_books:
+                continue
+            comp_at = date.today()
+            if isinstance(item, dict) and item.get('completed_at'):
+                try:
+                    comp_at = date.fromisoformat(str(item['completed_at'])[:10])
+                except ValueError:
+                    comp_at = date.today()
+            existing_books.add(bname)
+            db.session.add(BibleBookProgress(user_id=current_user.id, book_name=bname, completed_at=comp_at))
+            imported_books += 1
+
     db.session.commit()
     sync_push(current_user)
+    books_note = f' and {imported_books} Bible book{"" if imported_books == 1 else "s"}' if imported_books else ''
     flash(
-        f'Imported {imported_records} new record{"" if imported_records == 1 else "s"} and '
-        f'{imported_targets} new target{"" if imported_targets == 1 else "s"}.',
+        f'Imported {imported_records} new record{"" if imported_records == 1 else "s"}, '
+        f'{imported_targets} new target{"" if imported_targets == 1 else "s"}{books_note}.',
         'success',
     )
     return redirect(url_for('settings', tab='data'))
@@ -1675,6 +1694,7 @@ def export_data():
                .order_by(*order_clause).all())
     targets_rows = (Target.query.filter_by(user_id=current_user.id)
                     .order_by(Target.year.desc(), Target.month.desc()).all())
+    bible_rows = BibleBookProgress.query.filter_by(user_id=current_user.id).order_by(BibleBookProgress.id.asc()).all()
     stamp = date.today().isoformat()
 
     if fmt == 'json':
@@ -1711,6 +1731,13 @@ def export_data():
                     'value': t.value,
                 }
                 for t in targets_rows
+            ],
+            'bible_books': [
+                {
+                    'book_name': b.book_name,
+                    'completed_at': b.completed_at.isoformat() if b.completed_at else None,
+                }
+                for b in bible_rows
             ],
         }
         return Response(
